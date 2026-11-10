@@ -41,6 +41,12 @@ rival-stats-analizer/
 6. **ES modules allowed** (`type="module"`) — modern browsers support them.
 7. **All API calls go directly to AoE2 Companion** — No proxy, no middleware. The API returns `access-control-allow-origin: *` (CORS open).
 
+### Exception: dev tooling (user-approved)
+`package.json` and `dev-server.js` exist ONLY as local development tooling:
+- `npm start` runs `node dev-server.js` — a zero-dependency static file server (no `npm install` needed, no build step, nothing bundled).
+- Neither file is part of the deployed site. GitHub Pages still serves the repo root as static files. The app runtime must remain pure vanilla `.js` under `/js/`.
+- Do NOT add dependencies, build scripts, or source files that import `dev-server.js`.
+
 ## URL parameters (query string based)
 All configuration comes from URL query parameters:
 
