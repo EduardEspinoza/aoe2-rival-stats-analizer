@@ -19,15 +19,16 @@ import { loadKnowledgeBase, buildStrategicAnalysis } from './strategic_engine.js
 import { analyzeMatchup } from './matchup_engine.js';
 import { buildOverlay, restartOverlay } from './render.js';
 import { initWebSocket } from './websocket.js';
+import { initI18n } from './i18n.js';
 import { resolveCivNumber, sleep } from './utils.js';
 import { clearCache, getCacheStats } from './cache.js';
 
 const DEFAULT_PLAYER_ID = '8621659';
 
 export async function init() {
+  await initI18n();
   const params = new URLSearchParams(window.location.search);
-  const playerId = params.get('player_id') || DEFAULT_PLAYER_ID;
-  const matchId = params.get('matchId') || 'self';
+  const playerId = params.get('player_id') || DEFAULT_PLAYER_ID;  const matchId = params.get('matchId') || 'self';
   const rivalProfileId = params.get('rivalProfileId') || null;
   const playedCivilization = params.get('played_civilization') || null;
   const opponentCiv = params.get('opponent_civ') || null;
@@ -73,23 +74,20 @@ export async function init() {
         rightStats.current_opponent_civ = playerEntry?.player?.civName || playerEntry?.player?.civilization || null;
       }
 
-      // If at least one succeeded, render face-off overlay (use available data)
+      // If at least one succeeded, start the stream card sequence over the
+      // first 5 minutes of the game (replaces the old face-off panel)
       let overlayBuilt = false;
       if (leftStats || rightStats) {
         try {
-          const render = await import('./render.js');
-          if (render && render.buildFaceOffOverlay) {
-            render.buildFaceOffOverlay(leftStats || {}, rightStats || {});
-            overlayBuilt = true;
-          } else if (leftStats) {
-            buildOverlay(leftStats, playerId);
-            overlayBuilt = true;
-          }
+          const { startCardSequence } = await import('./stream_cards.js');
+          startCardSequence({
+            left: leftStats || {},
+            right: rightStats || {},
+            startTs: matchData.started_at || matchData.startedAt || matchData.started || null,
+          });
+          overlayBuilt = true;
         } catch (e) {
-          if (leftStats) {
-            buildOverlay(leftStats, playerId);
-            overlayBuilt = true;
-          }
+          console.warn('Card sequence failed:', e);
         }
       }
       if (overlayBuilt && mid) {

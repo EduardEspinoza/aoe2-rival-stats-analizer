@@ -1,5 +1,8 @@
-export function initWebSocket(playerId, existingMatchId, onNewMatch = null) {
+export function initWebSocket(playerId, existingMatchId, onNewMatch = null, options = {}) {
   const analyzedMatchIds = new Set();
+  // dedupe: 'persist' (default) also skips matches shown on previous sessions
+  // via localStorage; 'memory' deduplicates only within this page session.
+  const dedupeMode = options.dedupe || 'persist';
 
   if (existingMatchId && existingMatchId !== 'self') {
     analyzedMatchIds.add(existingMatchId);
@@ -36,12 +39,18 @@ export function initWebSocket(playerId, existingMatchId, onNewMatch = null) {
       }
 
       let matchData = Array.isArray(msg) && msg.length > 0 ? msg[0].data : msg.data;
-      if (!matchData || !matchData.matchId || analyzedMatchIds.has(matchData.matchId) || matchData.leaderboardId !== 'rm_1v1') {
+      if (!matchData || !matchData.matchId || matchData.leaderboardId !== 'rm_1v1') {
         return;
       }
 
+      // Activity hook: called for every valid rm_1v1 push, even duplicates,
+      // so lightweight pages (banner) can track socket freshness.
+      if (options.onActivity) {
+        try { options.onActivity(matchData); } catch (e) { /* non-critical */ }
+      }
+
       const lsKey = `aoe2_shown_match_${matchData.matchId}`;
-      if (analyzedMatchIds.has(matchData.matchId) || localStorage.getItem(lsKey)) {
+      if (analyzedMatchIds.has(matchData.matchId) || (dedupeMode === 'persist' && localStorage.getItem(lsKey))) {
         return;
       }
       analyzedMatchIds.add(matchData.matchId);

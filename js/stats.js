@@ -131,6 +131,10 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
   // Early pressure tracking
   const earlyPressureWins = []; // military/villager ratio before 10 min
   const earlyPressureLosses = [];
+
+  // Game duration tracking (from match list timestamps, split by result)
+  const durationsWins = [];
+  const durationsLosses = [];
   const midPressureWins = []; // military/villager ratio before 15 min
   const midPressureLosses = [];
 
@@ -258,6 +262,17 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
     const mePreferRandom = mePlayer.preferRandom || null;
     const mapName = data.map?.name || data.map || match.map_name || null;
     const winner = !!(mePlayer.winner || false);
+
+    // Game duration (started/finished from the match list)
+    let matchDuration = null;
+    if (match.started && match.finished) {
+      const d = (new Date(match.finished) - new Date(match.started)) / 1000;
+      if (d > 0 && d < 7200) matchDuration = d;
+    }
+    if (matchDuration != null) {
+      if (winner) durationsWins.push(matchDuration);
+      else durationsLosses.push(matchDuration);
+    }
 
     // Rating snapshot from analysis data
     const rateSnapshot = mePlayer.rateSnapshot != null ? mePlayer.rateSnapshot : null;
@@ -834,7 +849,7 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
 
     const matchOpponentCiv = oppPlayer?.civilization ? CIV_CANONICAL_NAMES[oppPlayer.civilization.toLowerCase()] || oppPlayer.civilization : 'Unknown';
     allMatchFeatures.push(features);
-    matchMeta.push({ mapName, meCiv, opponentCiv: matchOpponentCiv, winner });
+    matchMeta.push({ mapName, meCiv, opponentCiv: matchOpponentCiv, winner, duration: matchDuration });
   }
 
   const baselines = computePlayerBaselines(playerId, allMatchFeatures);
@@ -883,6 +898,7 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
       opponent_feudal: oppFeat.t_feudal || null,
       player_castle: feat.t_castle || null,
       opponent_castle: oppFeat.t_castle || null,
+      duration: meta.duration || null,
     });
   }
 
@@ -1317,6 +1333,83 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
       .map(([name, avg]) => ({ name, avg: Math.round(avg * 100) / 100 }));
     stats.matchup_weaknesses.push({ civ, wr, games: total, topLossUnits });
   }
+
+  // ============================================================================
+  // GAME DURATION + PREDICTABILITY + LOSS PROFILE (how & when this player loses)
+  // ============================================================================
+
+  // Duration of games split by result
+  stats.duration_stats = {
+    count: durationsWins.length + durationsLosses.length,
+    wins: { avg: avgArr(durationsWins), count: durationsWins.length },
+    losses: { avg: avgArr(durationsLosses), count: durationsLosses.length },
+  };
+
+  // Predictability index: % of known-opening games played with the main opening,
+  // plus how many distinct openings reach >=10% usage.
+  {
+    const openingCounts = {};
+    let unknownCount = 0;
+    let totalOpened = 0;
+    for (const f of allMatchFeatures) {
+      const keyword = f.opening?.chosen_opening || 'Unknown';
+      if (!keyword || keyword === 'Standard/Unknown') {
+        unknownCount++;
+      } else {
+        openingCounts[keyword] = (openingCounts[keyword] || 0) + 1;
+      }
+      totalOpened++;
+    }
+    if (totalOpened >= 5) {
+      const knownEntries = Object.entries(openingCounts).sort((a, b) => b[1] - a[1]);
+      const knownTotal = knownEntries.reduce((s, [, c]) => s + c, 0);
+      if (knownTotal >= 5) {
+        const [primary, primaryCount] = knownEntries[0];
+        const distinctMin10 = knownEntries.filter(([, c]) => (c * 100 / knownTotal) >= 10).length;
+        stats.predictability = {
+          index: Math.round((primaryCount * 100 / knownTotal) * 100) / 100,
+          primary,
+          distinct_min_10: distinctMin10,
+          known_games: knownTotal,
+          unknown_pct: Math.round(((unknownCount / totalOpened) * 100) * 100) / 100,
+        };
+      }
+    }
+  }
+
+  // Loss profile: results grouped by the opponent's opening.
+  // Answers: against which openings does he lose, how often, and how long those games last?
+  stats.loss_profile = (() => {
+    const cross = stats.match_cross_data || [];
+    const map = {};
+    for (const m of cross) {
+      const oppOpen = m.opponent_opening;
+      if (oppOpen == null) continue;
+      if (!map[oppOpen]) map[oppOpen] = { games: 0, wins: 0, losses: 0, lossDurSum: 0, lossDurCount: 0 };
+      const e = map[oppOpen];
+      e.games++;
+      if (m.won) {
+        e.wins++;
+      } else {
+        e.losses++;
+        if (m.duration != null) {
+          e.lossDurSum += m.duration;
+          e.lossDurCount++;
+        }
+      }
+    }
+    const entries = Object.entries(map).map(([opponentOpening, e]) => ({
+      opponent_opening: opponentOpening,
+      games: e.games,
+      wins: e.wins,
+      losses: e.losses,
+      wr: e.games > 0 ? Math.round((e.wins * 100 / e.games) * 100) / 100 : null,
+      avg_loss_duration: e.lossDurCount > 0 ? Math.round(e.lossDurSum / e.lossDurCount) : null,
+      loss_samples: e.lossDurCount,
+    }));
+    entries.sort((a, b) => b.games - a.games);
+    return { by_opp_opening: entries };
+  })();
 
   // ============================================================================
   // TIME-SERIES AGGREGATES

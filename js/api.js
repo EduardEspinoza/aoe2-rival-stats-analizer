@@ -58,6 +58,25 @@ export async function fetchFullProfile(playerId) {
   }
 }
 
+// Returns current + highest ELO for a player on a leaderboard
+// (profiles endpoint maxRating field = highest rating achieved)
+export async function fetchRatingFull(playerId, leaderboard = 'rm_1v1') {
+  try {
+    const data = await apiFetch(`${API_BASE}/api/profiles/${playerId}`);
+    if (!data || !Array.isArray(data.leaderboards) || data.leaderboards.length === 0) return null;
+    const lb = data.leaderboards.find(l => l.leaderboardId === leaderboard) || data.leaderboards[0];
+    if (!lb) return null;
+    return {
+      name: lb.name || null,
+      rating: lb.rating || null,
+      highest: lb.maxRating || null,
+    };
+  } catch (e) {
+    console.error('fetchRatingFull error:', e);
+    return null;
+  }
+}
+
 export async function fetchMatches(playerId, leaderboard, page, perPage) {
   const cached = await getCachedMatches(playerId, leaderboard, page, perPage);
   if (cached) {

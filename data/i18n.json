@@ -1,7 +1,10 @@
 {
   "meta": {
     "default": "en",
-    "supported": ["en", "es"]
+    "supported": [
+      "en",
+      "es"
+    ]
   },
   "en": {
     "app": {
@@ -20,14 +23,7 @@
       "winrate": "Winrate"
     },
     "banner": {
-      "rivalSnapshot": "Rival Snapshot",
-      "mainStyle": "Main style",
-      "favoriteMap": "Favorite map",
-      "typicalTiming": "Typical timing",
-      "mainWeakness": "Main weakness",
-      "noWeakness": "No clear weakness detected",
-      "mixedOpenings": "Mixed openings",
-      "games": "games"
+      "peak": "peak {elo}"
     },
     "timeline": {
       "wins": "Wins",
@@ -285,7 +281,39 @@
       "eapm": "EAPM",
       "win": "Win",
       "loss": "Loss",
-      "breakpoints": "Breakpoints"
+      "breakpoints": "Breakpoints",
+      "lossProfile": "How he loses",
+      "durationWins": "Wins last",
+      "durationLosses": "Losses last",
+      "fallAt": "falls ~",
+      "vsRivalOpening": "His openings vs the rival's opening",
+      "predictable": "Predictable",
+      "adaptable": "Adaptable",
+      "noLossPattern": "No clear loss pattern in the current sample"
+    },
+    "stream": {
+      "vsTitle": "GAME START",
+      "vsBody": "{pl} {pwr} · {ri} {rwr}",
+      "vsSub": "Historical winrate, last {games}games",
+      "openingTitle": "EXPECTED OPENING",
+      "openingTitleYou": "YOUR OPENING",
+      "openingBody": "{open} · {pct}% of games · {wr}% WR ({g}g)",
+      "tempoTitle": "TEMPO",
+      "tempoTitleYou": "YOUR TEMPO",
+      "tempoBody": "Feudal ~{feudal} · Castle ~{castle}",
+      "civTitle": "MAIN CIV",
+      "civBody": "{civ} · {pct}% of games · {wr}% WR ({g}g)",
+      "weakTitle": "WHERE HE FAILS",
+      "weakBody": "vs {open} · only {wr}% WR ({g}g)",
+      "unitTitle": "KEY UNIT",
+      "unitTitleYou": "YOUR BEST UNIT",
+      "unitBody": "{unit} · {share}% of army · {wr}% WR ({g}g)",
+      "lossTitle": "HOW HE LOSES",
+      "lossBody": "Losses ~{loss} · Wins ~{win}",
+      "boomTitle": "BOOM ALERT",
+      "boomBody": "2nd TC at {tc2} in {pct}% of games",
+      "sideYou": "YOU",
+      "sideRival": "RIVAL"
     }
   },
   "es": {
@@ -305,14 +333,7 @@
       "winrate": "Winrate"
     },
     "banner": {
-      "rivalSnapshot": "Resumen del Rival",
-      "mainStyle": "Estilo principal",
-      "favoriteMap": "Mapa favorito",
-      "typicalTiming": "Timing típico",
-      "mainWeakness": "Debilidad principal",
-      "noWeakness": "No se detecta debilidad clara",
-      "mixedOpenings": "Aperturas mixtas",
-      "games": "partidas"
+      "peak": "peak {elo}"
     },
     "timeline": {
       "wins": "Victorias",
@@ -570,7 +591,39 @@
       "eapm": "EAPM",
       "win": "Victoria",
       "loss": "Derrota",
-      "breakpoints": "Breakpoints"
+      "breakpoints": "Breakpoints",
+      "lossProfile": "Cómo pierde",
+      "durationWins": "Las victorias duran",
+      "durationLosses": "Las derrotas duran",
+      "fallAt": "cae ~",
+      "vsRivalOpening": "Sus aperturas vs la apertura del rival",
+      "predictable": "Predecible",
+      "adaptable": "Adaptable",
+      "noLossPattern": "Sin patrón de derrotas claro en la muestra actual"
+    },
+    "stream": {
+      "vsTitle": "COMIENZA LA PARTIDA",
+      "vsBody": "{pl} {pwr} · {ri} {rwr}",
+      "vsSub": "Winrate histórico, últimas {games} partidas",
+      "openingTitle": "APERTURA ESPERADA",
+      "openingTitleYou": "TU APERTURA",
+      "openingBody": "{open} · {pct}% de sus partidas · WR {wr}% ({g}g)",
+      "tempoTitle": "RITMO",
+      "tempoTitleYou": "TU RITMO",
+      "tempoBody": "Feudal ~{feudal} · Castle ~{castle}",
+      "civTitle": "CIV PRINCIPAL",
+      "civBody": "{civ} · {pct}% de partidas · WR {wr}% ({g}g)",
+      "weakTitle": "DONDE FALLA",
+      "weakBody": "vs {open} · solo {wr}% WR ({g}g)",
+      "unitTitle": "UNIDAD CLAVE",
+      "unitTitleYou": "TU MEJOR UNIDAD",
+      "unitBody": "{unit} · {share}% del ejército · WR {wr}% ({g}g)",
+      "lossTitle": "CÓMO PIERDE",
+      "lossBody": "Derrotas ~{loss} · Victorias ~{win}",
+      "boomTitle": "ALERTA BOOM",
+      "boomBody": "2º TC en {tc2} en {pct}% de partidas",
+      "sideYou": "TÚ",
+      "sideRival": "RIVAL"
     }
   }
 }

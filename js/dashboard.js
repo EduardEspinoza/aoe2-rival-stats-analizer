@@ -677,6 +677,34 @@ function buildSummaryFacts(stats) {
     }
   }
 
+  // 2b. Loss duration pattern: how long do his losses last vs his wins
+  const ds = stats.duration_stats || {};
+  if (ds.wins?.avg != null && ds.losses?.avg != null && ds.wins.count >= 3 && ds.losses.count >= 3) {
+    const ratio = ds.wins.avg > 0 ? ds.losses.avg / ds.wins.avg : 1;
+    const gap = Math.abs(Math.round((ds.losses.avg - ds.wins.avg) / 60));
+    if (gap >= 4 && Math.abs(ratio - 1) >= 0.25) {
+      facts.push({
+        text: ratio < 1
+          ? `Derrotas cortas: ${formatHms(ds.losses.avg)} en derrotas vs ${formatHms(ds.wins.avg)} en victorias`
+          : `Derrotas largas: ${formatHms(ds.losses.avg)} en derrotas vs ${formatHms(ds.wins.avg)} en victorias`,
+        sample: (ds.wins.count || 0) + (ds.losses.count || 0),
+        bad: ratio < 1,
+      });
+    }
+  }
+
+  // 2c. Worst matchup by opening: which rival opening beats him most consistently
+  const worstOppOpening = (stats.loss_profile?.by_opp_opening || [])
+    .filter(e => e.games >= 3 && e.wr != null && e.wr <= 35)
+    .sort((a, b) => a.wr - b.wr)[0];
+  if (worstOppOpening) {
+    facts.push({
+      text: `vs ${formatOpeningName(worstOppOpening.opponent_opening)}: ${Math.round(worstOppOpening.wr)}% WR`,
+      sample: worstOppOpening.games,
+      bad: true,
+    });
+  }
+
   // 3. Best civ matchup
   const oppCivWR = stats.opp_civ_win_percent || {};
   const bestOppCiv = Object.entries(oppCivWR).sort((a, b) => b[1] - a[1])[0];
@@ -857,7 +885,37 @@ function renderSummarySection(stats) {
       </div>`;
   }
 
-  return `
+  // Loss profile: when and against what this player loses
+  const dsLp = stats.duration_stats || {};
+  const lossRows = [];
+  if (dsLp.wins?.avg != null && dsLp.wins.count >= 3 && dsLp.losses?.avg != null && dsLp.losses.count >= 3) {
+    lossRows.push(`<div class="bp-row">
+      <span class="bp-label">${t('summary.durationLosses')}</span>
+      <span class="bp-thresh"><b class="${dsLp.losses.avg < dsLp.wins.avg ? 'wr-bad' : ''}">${formatHms(dsLp.losses.avg)}</b> <em>(${dsLp.losses.count}g)</em></span>
+      <span class="bp-thresh">${t('summary.durationWins')}: <b>${formatHms(dsLp.wins.avg)}</b> <em>(${dsLp.wins.count}g)</em></span>
+    </div>`);
+  }
+  const lossContexts = (stats.loss_profile?.by_opp_opening || [])
+    .filter(e => e.losses >= 2 && e.wr != null)
+    .sort((a, b) => a.wr - b.wr)
+    .slice(0, 2);
+  for (const e of lossContexts) {
+    const durTxt = e.avg_loss_duration != null ? ` · ${t('summary.fallAt')} ${formatHms(e.avg_loss_duration)}` : '';
+    lossRows.push(`<div class="bp-row">
+      <span class="bp-label">${t('summary.loss')}</span>
+      <span class="bp-thresh">vs <b>${formatOpeningName(e.opponent_opening)}</b> <b class="wr-bad">${Math.round(e.wr)}%</b> <em>(${e.losses}g${durTxt})</em></span>
+    </div>`);
+  }
+  let lossProfileHtml = '';
+  if (lossRows.length > 0) {
+    lossProfileHtml = `
+      <div class="sum-block">
+        <div class="sum-block-title">${t('summary.lossProfile')}</div>
+        <div class="bp-list">${lossRows.join('')}</div>
+      </div>`;
+  }
+
+  return`
   <section class="sum-section">
     <div class="sum-head">
       <h2 class="sum-title">${t('summary.title')}</h2>
@@ -886,6 +944,8 @@ function renderSummarySection(stats) {
     </div>
 
     ${breakpointsHtml}
+
+    ${lossProfileHtml}
 
     <div class="sum-block-title">${t('summary.expect')}</div>
     <ul class="fact-list">${factsHtml || `<li class="fact"><span class="text-muted">${t('app.noData')}</span></li>`}</ul>
@@ -1016,6 +1076,7 @@ function renderTabOpenings(stats) {
   }
 
   const stability = Math.round((pp.opening_stability || 0) * 100);
+  const predLabel = stability >= 60 ? ` · <b>${t('summary.predictable')}</b>` : '';
 
   // Opening × Map performance
   const omw = stats.opening_map_wr || {};
@@ -1037,8 +1098,30 @@ function renderTabOpenings(stats) {
     }
   }
 
+  // His opening × the rival's opening matrix (min 3 games per combo)
+  const vsMatrix = stats.opening_vs_opponent || {};
+  const vsEntries = [];
+  for (const [myOpen, oppMap] of Object.entries(vsMatrix)) {
+    for (const [oppOpen, rec] of Object.entries(oppMap)) {
+      const total = rec.wins + rec.losses;
+      if (total >= 3) {
+        vsEntries.push({
+          myOpen,
+          oppOpen,
+          total,
+          wr: Math.round(rec.wins * 100 / total),
+        });
+      }
+    }
+  }
+  vsEntries.sort((a, b) => b.total - a.total);
+  let vsChips = '';
+  for (const e of vsEntries.slice(0, 6)) {
+    vsChips += `<span class="chip">${formatOpeningName(e.myOpen)} × ${formatOpeningName(e.oppOpen)}: <b class="${wrClass(e.wr)}">${e.wr}%</b> <em>(${e.total}g)</em></span>`;
+  }
+
   return `
-    <div class="tab-note">${t('summary.stability')}: <b>${stability}%</b></div>
+    <div class="tab-note">${t('summary.stability')}: <b>${stability}%</b>${predLabel}</div>
     <div class="trow trow-head">
       <span class="trow-name">${t('summary.opening')}</span>
       <span class="trow-track-spacer"></span>
@@ -1046,7 +1129,8 @@ function renderTabOpenings(stats) {
       <span class="trow-wr">WR</span>
     </div>
     ${rows}
-    ${mapChips ? `<div class="tab-subtitle">Por mapa</div><div class="chip-row">${mapChips}</div>` : ''}`;
+    ${mapChips ? `<div class="tab-subtitle">Por mapa</div><div class="chip-row">${mapChips}</div>` : ''}
+    ${vsChips ? `<div class="tab-subtitle">${t('summary.vsRivalOpening')}</div><div class="chip-row">${vsChips}</div>` : ''}`;
 }
 
 // --- Tab: Units ---
@@ -1480,6 +1564,13 @@ function renderMatchupIntelligence(playerStats, rivalStats) {
   const myOpeningLabel = formatOpeningName(myOpening);
   const oppOpeningLabel = formatOpeningName(oppOpening);
 
+  // Rival's historical WR when HIS opponent opens with the player's main opening
+  const rivalVsMyOpen = (rivalStats.loss_profile?.by_opp_opening || [])
+    .find(e => e.opponent_opening === myOpening && e.games >= 3);
+  const rivalVsMyOpenHtml = rivalVsMyOpen
+    ? `<div class="matchup-historical">${escapeHtml(rivalName)} vs ${myOpeningLabel} (su WR cuando el rival juega ${myOpeningLabel}): <span class="${rivalVsMyOpen.wr >= 55 ? 'text-red' : rivalVsMyOpen.wr <= 40 ? 'text-green' : ''}">${Math.round(rivalVsMyOpen.wr)}%</span> (${rivalVsMyOpen.games} games)</div>`
+    : '';
+
   return `<div class="card matchup-intel-card">
     <div class="card-label">Opening Matchup</div>
     <div class="matchup-openings">
@@ -1496,6 +1587,7 @@ function renderMatchupIntelligence(playerStats, rivalStats) {
       </div>
     </div>
     ${matchupWr != null ? `<div class="matchup-historical">Historical WR in this matchup: <span class="${matchupWr >= 55 ? 'text-green' : matchupWr <= 40 ? 'text-red' : ''}">${matchupWr}%</span> (${matchupTotal} games)</div>` : ''}
+    ${rivalVsMyOpenHtml}
     ${h2hWr != null ? `<div class="matchup-historical">H2H record vs this rival: <span class="${h2hWr >= 55 ? 'text-green' : h2hWr <= 40 ? 'text-red' : ''}">${h2hWr}%</span> (${h2hTotal} games)</div>` : ''}
     ${recsHtml ? `<div class="matchup-recs-wrap"><div class="matchup-recs-title">Recommended counters</div>${recsHtml}</div>` : ''}
   </div>`;
@@ -1512,6 +1604,8 @@ function renderStyleComparison(playerStats, rivalStats) {
     const feudal = stats.avg_feudal_hms || '—';
     const castle = stats.avg_castle_hms || '—';
     const imperial = stats.avg_imperial_hms || '—';
+    const ds = stats.duration_stats || {};
+    const durTxt = (x) => x != null ? formatHms(x) : '—';
     return `<div class="tempo-section">
       <div class="tempo-title">${label}</div>
       <div class="tempo-item"><span class="tempo-label">${t('header.winrate')}</span><span class="${wr >= 50 ? 'text-green' : 'text-red'}">${wr}%</span></div>
@@ -1520,6 +1614,8 @@ function renderStyleComparison(playerStats, rivalStats) {
       <div class="tempo-item"><span class="tempo-label">Feudal</span><span>${feudal}</span></div>
       <div class="tempo-item"><span class="tempo-label">Castle</span><span>${castle}</span></div>
       <div class="tempo-item"><span class="tempo-label">Imperial</span><span>${imperial}</span></div>
+      <div class="tempo-item"><span class="tempo-label">${t('summary.durationLosses')}</span><span>${durTxt(ds.losses?.avg)} <em>(${ds.losses?.count || 0}g)</em></span></div>
+      <div class="tempo-item"><span class="tempo-label">${t('summary.durationWins')}</span><span>${durTxt(ds.wins?.avg)} <em>(${ds.wins?.count || 0}g)</em></span></div>
     </div>`;
   }
 

@@ -1,0 +1,9 @@
+{
+  "name": "rival-stats-analizer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AoE2 Rival Stats Analyzer — zero-backend static SPA (GitHub Pages). 'npm start' only runs a local dev server (see dev-server.js) and does not add build steps or dependencies to the app.",
+  "scripts": {
+    "start": "node dev-server.js"
+  }
+}

@@ -1669,3 +1669,232 @@ margin-top: 4px;
 .mb-2 {
   margin-bottom: 8px;
 }
+
+/* ============================================================================
+   LIVE BANNER (banner.html — permanent, AoE2Recs-style)
+
+   Color logic (readability first, over a dark backdrop):
+   - ELO      -> pure white, biggest weight (the #1 data point)
+   - Name     -> near-white (soft ice), max contrast at small size
+   - Civ/Peak -> neutral slate for secondary info
+   - One accent only: soft AoE gold on the "peak" chip (theme, not warning)
+   ============================================================================ */
+
+#aoe2-banner {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 14px;
+  background: rgba(10, 12, 18, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 7px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  z-index: 9998;
+  font-family: var(--font-main);
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--text-primary);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+#aoe2-banner.visible {
+  opacity: 1;
+}
+
+#aoe2-banner.hidden {
+  display: none;
+}
+
+.banner-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.banner-info-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.banner-name {
+  font-weight: 700;
+  font-size: 12px;
+  color: #eef2fa;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.banner-civ {
+  font-size: 8px;
+  font-weight: 600;
+  color: #9aa8bc;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  line-height: 1;
+}
+
+.banner-elo-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 46px;
+}
+
+.banner-elo-value {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.banner-elo-peak {
+  font-size: 7.5px;
+  font-weight: 700;
+  color: #e3c069;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  line-height: 1;
+  opacity: 0.95;
+}
+
+.banner-vs {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: #6d7788;
+  padding: 0 2px;
+}
+
+/* ============================================================================
+   STREAM CARDS (overlay.html — sequential spectator flashcards)
+   My cards mount on the LEFT screen edge, rival/vs cards on the RIGHT.
+   ============================================================================ */
+
+#aoe2-stream-cards-left,
+#aoe2-stream-cards-right {
+  position: fixed;
+  top: 88px;
+  width: 330px;
+  z-index: 9997;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#aoe2-stream-cards-left {
+  left: 0;
+  align-items: flex-start;
+}
+
+#aoe2-stream-cards-right {
+  right: 0;
+  align-items: flex-end;
+}
+
+/* Cards sit flush against the screen edge they belong to */
+#aoe2-stream-cards-left .stream-card {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+#aoe2-stream-cards-right .stream-card {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.stream-card {
+  background: var(--bg-primary);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 12px 15px;
+  font-family: var(--font-main);
+  color: var(--text-primary);
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.stream-card.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.stream-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.stream-card-label {
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stream-card-label.side-you {
+  background: rgba(34, 197, 94, 0.12);
+  color: var(--accent-green);
+}
+
+.stream-card-label.side-rival {
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--accent-red);
+}
+
+.stream-card-label.side-vs {
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--accent-blue);
+}
+
+.stream-card-title {
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.stream-card-body {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.stream-card.kind-danger .stream-card-body {
+  color: var(--accent-red);
+}
+
+.stream-card.kind-vs .stream-card-body {
+  font-size: 14px;
+}
+
+.stream-card-sub {
+  font-size: 9px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AoE2 Live Banner</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <!-- Add as an independent source in OBS: banner.html?player_id=XXXXX -->
+  <!-- Appears only while a live match is detected. Always visible during it. -->
+  <div id="aoe2-banner" class="hidden" aria-hidden="true">
+    <div class="banner-side" id="banner-me">
+      <div class="banner-elo-col">
+        <span class="banner-elo-value" id="banner-me-elo">—</span>
+        <span class="banner-elo-peak" id="banner-me-peak"></span>
+      </div>
+      <div class="banner-info-col">
+        <span class="banner-name" id="banner-me-name">—</span>
+        <span class="banner-civ" id="banner-me-civ"></span>
+      </div>
+    </div>
+
+    <div class="banner-vs">VS</div>
+
+    <div class="banner-side banner-side-rival" id="banner-rival">
+      <div class="banner-info-col">
+        <span class="banner-name" id="banner-rival-name">—</span>
+        <span class="banner-civ" id="banner-rival-civ"></span>
+      </div>
+      <div class="banner-elo-col">
+        <span class="banner-elo-value" id="banner-rival-elo">—</span>
+        <span class="banner-elo-peak" id="banner-rival-peak"></span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/banner.js"></script>
+</body>
+
+</html>
