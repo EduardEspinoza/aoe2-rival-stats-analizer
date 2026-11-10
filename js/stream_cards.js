@@ -113,7 +113,7 @@ function sideLabel(stats, fallbackKey) {
 // CARD PLAN — one entry per scheduled card; at = milliseconds offset
 // ============================================================================
 
-function buildCardPlan(left, right) {
+function buildCardPlan(left, right, stepMs, totalMs) {
   const cards = [];
   const push = (at, side, kind, data) => {
     if (data) cards.push({ at, side, kind, ...data });
@@ -136,7 +136,7 @@ function buildCardPlan(left, right) {
   // 2. 30s — Rival's expected opening
   const rivalOpening = pickTopOpening(right);
   if (rivalOpening) {
-    push(CARD_INTERVAL_MS, 'rival', 'info', {
+    push(stepMs, 'rival', 'info', {
       title: t('stream.openingTitle'),
       label: sideLabel(right, 'stream.sideRival'),
       body: t('stream.openingBody', {
@@ -151,7 +151,7 @@ function buildCardPlan(left, right) {
   // 3. 60s — Your expected opening
   const myOpening = pickTopOpening(left);
   if (myOpening) {
-    push(CARD_INTERVAL_MS * 2, 'you', 'info', {
+    push(stepMs * 2, 'you', 'info', {
       title: t('stream.openingTitleYou'),
       label: sideLabel(left, 'stream.sideYou'),
       body: t('stream.openingBody', {
@@ -166,7 +166,7 @@ function buildCardPlan(left, right) {
   // 4. 90s — Rival tempo (age-up times)
   const rivalTempo = pickTempo(right);
   if (rivalTempo) {
-    push(CARD_INTERVAL_MS * 3, 'rival', 'info', {
+    push(stepMs * 3, 'rival', 'info', {
       title: t('stream.tempoTitle'),
       label: sideLabel(right, 'stream.sideRival'),
       body: t('stream.tempoBody', { feudal: rivalTempo.feudal || '—', castle: rivalTempo.castle || '—' }),
@@ -176,7 +176,7 @@ function buildCardPlan(left, right) {
   // 5. 120s — Your tempo
   const myTempo = pickTempo(left);
   if (myTempo) {
-    push(CARD_INTERVAL_MS * 4, 'you', 'info', {
+    push(stepMs * 4, 'you', 'info', {
       title: t('stream.tempoTitleYou'),
       label: sideLabel(left, 'stream.sideYou'),
       body: t('stream.tempoBody', { feudal: myTempo.feudal || '—', castle: myTempo.castle || '—' }),
@@ -186,7 +186,7 @@ function buildCardPlan(left, right) {
   // 6. 150s — Rival's main civilization
   const rivalCiv = pickTopCiv(right);
   if (rivalCiv) {
-    push(CARD_INTERVAL_MS * 5, 'rival', 'info', {
+    push(stepMs * 5, 'rival', 'info', {
       title: t('stream.civTitle'),
       label: sideLabel(right, 'stream.sideRival'),
       body: t('stream.civBody', {
@@ -201,7 +201,7 @@ function buildCardPlan(left, right) {
   // 7. 180s — Where the rival fails (his worst WR vs an opponent opening)
   const rivalWeak = pickWeakOpeningMatchup(right);
   if (rivalWeak) {
-    push(CARD_INTERVAL_MS * 6, 'rival', 'danger', {
+    push(stepMs * 6, 'rival', 'danger', {
       title: t('stream.weakTitle'),
       label: sideLabel(right, 'stream.sideRival'),
       body: t('stream.weakBody', {
@@ -215,7 +215,7 @@ function buildCardPlan(left, right) {
   // 8. 210s — Rival's key (dangerous) unit
   const rivalUnit = pickStrongUnit(right);
   if (rivalUnit) {
-    push(CARD_INTERVAL_MS * 7, 'rival', 'danger', {
+    push(stepMs * 7, 'rival', 'danger', {
       title: t('stream.unitTitle'),
       label: sideLabel(right, 'stream.sideRival'),
       body: t('stream.unitBody', {
@@ -230,7 +230,7 @@ function buildCardPlan(left, right) {
   // 9. 240s — Your best weapon
   const myUnit = pickStrongUnit(left);
   if (myUnit) {
-    push(CARD_INTERVAL_MS * 8, 'you', 'info', {
+    push(stepMs * 8, 'you', 'info', {
       title: t('stream.unitTitleYou'),
       label: sideLabel(left, 'stream.sideYou'),
       body: t('stream.unitBody', {
@@ -245,7 +245,7 @@ function buildCardPlan(left, right) {
   // 10. 270s — How the rival loses (game duration pattern)
   const rivalDur = pickDurationPattern(right);
   if (rivalDur) {
-    push(CARD_INTERVAL_MS * 9, 'rival', 'danger', {
+    push(stepMs * 9, 'rival', 'danger', {
       title: t('stream.lossTitle'),
       label: sideLabel(right, 'stream.sideRival'),
       body: t('stream.lossBody', {
@@ -258,14 +258,14 @@ function buildCardPlan(left, right) {
   // 11. 290s — Rival's economy style (2nd TC / boom)
   const rivalBoom = pickBoomStat(right);
   if (rivalBoom) {
-    push(CARD_INTERVAL_MS * 9.7, 'rival', 'info', {
+    push(stepMs * 9.7, 'rival', 'info', {
       title: t('stream.boomTitle'),
       label: sideLabel(right, 'stream.sideRival'),
       body: t('stream.boomBody', { tc2: rivalBoom.tc2, pct: rivalBoom.pct }),
     });
   }
 
-  return cards.filter(c => c.at <= MAX_TOTAL_MS);
+  return cards.filter(c => c.at <= totalMs);
 }
 
 // ============================================================================
@@ -310,7 +310,7 @@ function renderCardHtml(card) {
   </div>`;
 }
 
-function showCard(container, card) {
+function showCard(container, card, visibleMs = CARD_VISIBLE_MS) {
   const wrapper = document.createElement('div');
   wrapper.innerHTML = renderCardHtml(card);
   const el = wrapper.firstElementChild;
@@ -321,18 +321,26 @@ function showCard(container, card) {
   const hideTimer = setTimeout(() => {
     el.classList.remove('visible');
     setTimeout(() => el.remove(), 450);
-  }, CARD_VISIBLE_MS);
+  }, visibleMs);
   return hideTimer;
 }
 
 /**
  * Starts the card sequence for a detected live match.
- * @param {object} opts - { left, right, startTs (epoch ms of game start or null) }
+ * @param {object} opts
+ *   - left, right: player stats
+ *   - startTs: epoch ms of game start (falls back to detection time)
+ *   - speed: multiplier for a faster preview (CARD_INTERVAL_MS/speed between cards)
+ *   - loop: restart the sequence automatically when it finishes (preview mode)
  * Returns a cancel() function.
  */
 export function startCardSequence(opts) {
   cancelCardSequence();
   const { left, right, startTs } = opts;
+  const speed = (opts.speed && opts.speed >= 1) ? opts.speed : 1;
+  const stepMs = CARD_INTERVAL_MS / speed;
+  const visibleMs = CARD_VISIBLE_MS / speed;
+  const totalMs = Math.min(stepMs * 10 + visibleMs + 1000, opts.loop ? Infinity : MAX_TOTAL_MS);
   const containers = getContainers();
   containers.left.innerHTML = '';
   containers.right.innerHTML = '';
@@ -340,7 +348,7 @@ export function startCardSequence(opts) {
   // Cards are scheduled relative to game start when known (and recent enough),
   // otherwise relative to detection time.
   const baseTs = startTs && startTs > Date.now() - MAX_TOTAL_MS ? startTs : Date.now();
-  const cards = buildCardPlan(left || {}, right || {});
+  const cards = buildCardPlan(left || {}, right || {}, stepMs, totalMs);
   if (cards.length === 0) return cancelCardSequence;
 
   const timers = [];
@@ -352,10 +360,19 @@ export function startCardSequence(opts) {
     if (delay < -15000) continue;
     const container = containerForSide(containers, card);
     const showTimer = setTimeout(() => {
-      const hideTimer = showCard(container, card);
+      const hideTimer = showCard(container, card, visibleMs);
       timers.push(hideTimer);
     }, Math.max(0, delay));
     timers.push(showTimer);
+  }
+
+  // Preview loop: relaunch the whole sequence once it completes.
+  // Rebase startTs so the replay starts from card 1 (elapsed = 0).
+  let loopTimer = null;
+  if (opts.loop) {
+    const replayOpts = Object.assign({}, opts, { startTs: null });
+    loopTimer = setTimeout(() => startCardSequence(replayOpts), totalMs);
+    timers.push(loopTimer);
   }
 
   activeSequence = { timers, containers };
@@ -372,4 +389,104 @@ export function cancelCardSequence() {
     activeSequence.containers.right.innerHTML = '';
   }
   activeSequence = null;
+}
+
+/**
+ * Demo stats for ?preview=1 — produces cards of every kind (both sides,
+ * danger cards, boom alert, loss profile) so the OBS sources can be
+ * positioned without waiting for a live match.
+ */
+export function buildDemoStats() {
+  function base(name, opts) {
+    // games for the main opening (defines the "expected opening" card WR)
+    const matches = [];
+    for (let i = 0; i < 6; i++) matches.push({ opening: opts.opening, won: i < opts.mainWins });
+    // a couple of games in alternative openings for realism
+    matches.push({ opening: 'fast_castle', won: false });
+    matches.push({ opening: 'drush', won: true });
+
+    const freq = { [opts.opening]: 45, secondaryOpenings: null };
+    // build frequency keys choosing real opening names distinct from the main one
+    const alts = ['archer_rush', 'scout_rush', 'drush', 'fast_castle'].filter(o => o !== opts.opening);
+    delete freq.secondaryOpenings;
+    freq[alts[0]] = 25;
+    freq[alts[1]] = 15;
+    freq[alts[2]] = 15;
+
+    return {
+      player_name: opts.name,
+      analyzed: 10,
+      win_percent: opts.wr,
+      matches,
+      player_profile: {
+        primary_opening: opts.opening,
+        per_opening_frequency: freq,
+        opening_stability: 0.45,
+      },
+      civ_played_percent: { Franks: 45, Huns: 25, Khmer: 15 },
+      civ_played: { Franks: 5, Huns: 3, Khmer: 2 },
+      civ_win_percent: { Franks: opts.franksWr, Huns: 44, Khmer: 30 },
+      avg_feudal: opts.feudal,
+      avg_castle: opts.castle,
+      avg_imperial: opts.imperial || null,
+      loss_profile: {
+        by_opp_opening: [
+          { opponent_opening: 'scout_rush', games: 4, wins: 1, losses: 3, wr: 25, avg_loss_duration: 870, loss_samples: 3 },
+          { opponent_opening: 'archer_rush', games: 3, wins: 1, losses: 2, wr: 33, avg_loss_duration: 1150, loss_samples: 2 },
+        ],
+      },
+      duration_stats: {
+        count: 10,
+        wins: { avg: opts.winDuration, count: 6 },
+        losses: { avg: opts.lossDuration, count: 4 },
+      },
+      tc_timing: { tc2_avg_hms: opts.tc2, tc3_avg_hms: opts.tc3 || 'N/A' },
+      tc2_pct: opts.tc2Pct,
+      tc3_pct: opts.tc3Pct || 0,
+      unit_effectiveness: {
+        knight: { total: 55, matches: 5, wr: opts.knightWr, share: opts.knightShare, label: opts.knightWr >= 65 ? 'strong' : 'neutral' },
+        archer: { total: 25, matches: 3, wr: opts.archerWr, share: opts.archerShare, label: opts.archerWr <= 40 ? 'weak' : 'neutral' },
+      },
+    };
+  }
+
+  return {
+    left: base('DemoJugador', {
+      name: 'DemoJugador',
+      opening: 'archer_rush',
+      mainWins: 4,          // main opening WR 80% (5g in sample)
+      wr: 58,
+      franksWr: 62,
+      feudal: 540,
+      castle: 960,
+      imperial: 2300,
+      winDuration: 1580,    // 26:20
+      lossDuration: 980,    // 16:20
+      tc2: '17:45',
+      tc2Pct: 20,           // below boom threshold -> no boom card on the left
+      knightWr: 70,
+      knightShare: 40,
+      archerWr: 55,
+      archerShare: 15,
+    }),
+    right: base('DemoRival', {
+      name: 'DemoRival',
+      opening: 'scout_rush',
+      mainWins: 2,          // main opening WR 33%
+      wr: 46,
+      franksWr: 50,
+      feudal: 610,
+      castle: 1050,
+      imperial: null,
+      winDuration: 1300,    // 21:40
+      lossDuration: 900,    // 15:00
+      tc2: '18:10',
+      tc2Pct: 55,           // boom alert fires for the rival
+      tc3Pct: 15,
+      knightWr: 58,
+      knightShare: 30,
+      archerWr: 38,
+      archerShare: 25,
+    }),
+  };
 }

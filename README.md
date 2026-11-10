@@ -48,7 +48,7 @@ overlay.html?player_id=TU_ID       → source principal (tarjetas)
 | `pages` / `per_page` | Profundidad del análisis | `&pages=2&per_page=10` |
 | `leaderboard` | `rm_1v1` o `unranked` | `&leaderboard=rm_1v1` |
 | `lang` | `es` o `en` | `&lang=es` |
-| `preview=1` (banner) | Datos de demo para calibrar OBS sin esperar partida | `banner.html?player_id=1&preview=1` |
+| `preview=1` (banner/overlay) | Datos de demo: el banner muestra jugadores de ejemplo y el overlay reproduce la secuencia completa acelerada (×6) en bucle — sirve para calibrar OBS sin esperar partida | `overlay.html?player_id=1&preview=1` |
 
 ### Desarrollo local
 

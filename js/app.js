@@ -28,7 +28,16 @@ const DEFAULT_PLAYER_ID = '8621659';
 export async function init() {
   await initI18n();
   const params = new URLSearchParams(window.location.search);
-  const playerId = params.get('player_id') || DEFAULT_PLAYER_ID;  const matchId = params.get('matchId') || 'self';
+  const playerId = params.get('player_id') || DEFAULT_PLAYER_ID;
+
+  // Preview mode: overlay.html?player_id=X&preview=1
+  // Plays the full card sequence with demo data, accelerated (~50s per full
+  // loop) and looping, so OBS sources can be positioned without a live match.
+  const preview = await import('./stream_cards.js');
+  if (params.get('preview') === '1') {
+    const demo = preview.buildDemoStats();
+    preview.startCardSequence({ left: demo.left, right: demo.right, startTs: Date.now(), speed: 6, loop: true });
+  }  const matchId = params.get('matchId') || 'self';
   const rivalProfileId = params.get('rivalProfileId') || null;
   const playedCivilization = params.get('played_civilization') || null;
   const opponentCiv = params.get('opponent_civ') || null;
