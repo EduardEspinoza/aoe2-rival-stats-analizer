@@ -9,7 +9,7 @@
 // ============================================================================
 
 import { initWebSocket } from './websocket.js';
-import { fetchRatingFull } from './api.js';
+import { fetchRatingFull, fetchAnalysis } from './api.js';
 import { initI18n, t } from './i18n.js';
 import { escapeHtml } from './utils.js';
 
@@ -39,6 +39,18 @@ function resolveCivName(playerObj) {
   if (playerObj.civ_num != null && CIV_BY_NUMBER) return CIV_BY_NUMBER[playerObj.civ_num] || null;
   if (playerObj.civNum != null && CIV_BY_NUMBER) return CIV_BY_NUMBER[playerObj.civNum] || null;
   return null;
+}
+
+// "Random -> Huns" when the player queued random, plain civ name otherwise.
+// preferRandom comes from the Companion match analysis (replay-parsed).
+function formatCivLabel(civ, preferRandom) {
+  if (!civ) return null;
+  return preferRandom ? `${t('banner.random')} → ${civ}` : civ;
+}
+
+function setBannerMap(mapName) {
+  const el = document.getElementById('banner-map');
+  if (el) el.textContent = mapName || '';
 }
 
 function setBannerSide(prefix, name, civ, rating, highest) {
@@ -77,6 +89,8 @@ async function onLiveMatch({ matchData, rivalProfileId }) {
   if (!matchData || !rivalProfileId) return;
 
   await ensureCivMap();
+  setBannerMap(matchData.mapName || null);
+
   const me = (matchData.players || []).find(p => p.profileId === parseInt(playerId, 10)) || null;
   const rival = (matchData.players || []).find(p => p.profileId === rivalProfileId) || null;
 
@@ -96,6 +110,26 @@ async function onLiveMatch({ matchData, rivalProfileId }) {
   if (rivalElo) {
     setBannerSide('rival', rivalElo.name || rival?.name, resolveCivName(rival), rivalElo.rating, rivalElo.highest);
   }
+
+  // Pick vs random: the match analysis carries the replay-parsed preferRandom
+  // flag for each player. One cached call per match.
+  try {
+    const mid = matchData.matchId || matchData.match_id;
+    if (mid) {
+      const { data } = await fetchAnalysis(mid);
+      const anaPlayers = data?.players || [];
+      const anaMe = anaPlayers.find(p => p.profileId === parseInt(playerId, 10)) || null;
+      const anaRival = anaPlayers.find(p => p.profileId === rivalProfileId) || null;
+      if (anaMe) {
+        setBannerSide('me', null, formatCivLabel(resolveCivName(me) || anaMe.civilization, !!anaMe.preferRandom), null, null);
+      }
+      if (anaRival) {
+        setBannerSide('rival', null, formatCivLabel(resolveCivName(rival) || anaRival.civilization, !!anaRival.preferRandom), null, null);
+      }
+    }
+  } catch (e) {
+    // Non-critical: civ label stays as-is without the random indicator
+  }
 }
 
 (async function init() {
@@ -107,8 +141,9 @@ async function onLiveMatch({ matchData, rivalProfileId }) {
   // Renders demo data instantly so you can position/resize the OBS source
   // without waiting for a live match. The socket keeps working normally.
   if (params.get('preview')) {
-    setBannerSide('me', 'wR.Sebastian', 'Huns', 2964, 2999);
+    setBannerSide('me', 'wR.Sebastian', 'Random → Huns', 2964, 2999);
     setBannerSide('rival', 'Fukoti', 'Teutons', 2171, 2403);
+    setBannerMap('Arabia');
     showBanner();
   }
 

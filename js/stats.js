@@ -1377,10 +1377,22 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
     }
   }
 
+  // Random civ usage: % of analyzed games where the player queued random
+  {
+    const withFlag = allMatchFeatures.filter(f => f.prefer_random != null);
+    if (withFlag.length >= 5) {
+      const randomGames = withFlag.filter(f => f.prefer_random === 1).length;
+      stats.random_stats = {
+        pct: Math.round((randomGames * 100 / withFlag.length) * 100) / 100,
+        count: randomGames,
+        games: withFlag.length,
+      };
+    }
+  }
+
   // Loss profile: results grouped by the opponent's opening.
   // Answers: against which openings does he lose, how often, and how long those games last?
-  stats.loss_profile = (() => {
-    const cross = stats.match_cross_data || [];
+  stats.loss_profile = (() => {    const cross = stats.match_cross_data || [];
     const map = {};
     for (const m of cross) {
       const oppOpen = m.opponent_opening;

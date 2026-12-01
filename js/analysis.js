@@ -96,6 +96,9 @@ export function extractEarlyFeatures(playerData) {
   const events = playerData.events || [];
   const uptimes = playerData.uptimes || [];
 
+  // Whether the player queued random (from Companion replay parsing)
+  features.prefer_random = playerData.preferRandom != null ? (playerData.preferRandom ? 1 : 0) : null;
+
   const tFeudalObj = uptimes.find(u => u.age === 'feudal_age')
     || events.find(e => e.type === 'tech' && e.name === 'feudal_age');
   const tCastleObj = uptimes.find(u => u.age === 'castle_age')

@@ -12,7 +12,7 @@
 import { t, formatOpeningName, unitDisplayName } from './i18n.js';
 import { formatHms, escapeHtml } from './utils.js';
 
-const CARD_VISIBLE_MS = 7000;  // how long the card stays fully visible
+const CARD_VISIBLE_MS = 10000; // how long the card stays fully visible (enough to read calmly)
 const CARD_INTERVAL_MS = 30000; // scheduling distance between cards
 const MAX_TOTAL_MS = 5 * 60 * 1000; // sequence confined to the first 5 minutes
 
@@ -183,18 +183,27 @@ function buildCardPlan(left, right, stepMs, totalMs) {
     });
   }
 
-  // 6. 150s — Rival's main civilization
+  // 6. 150s — Rival's main civilization (+ how often he queues random)
   const rivalCiv = pickTopCiv(right);
   if (rivalCiv) {
+    const rs = right.random_stats;
+    const useRandom = rs && rs.games >= 5 && rs.pct >= 10;
     push(stepMs * 5, 'rival', 'info', {
       title: t('stream.civTitle'),
       label: sideLabel(right, 'stream.sideRival'),
       body: t('stream.civBody', { civ: rivalCiv.civ }),
-      sub: t('stream.openingSub', {
-        pct: rivalCiv.pct,
-        wr: rivalCiv.wr != null ? rivalCiv.wr : '—',
-        g: rivalCiv.games,
-      }),
+      sub: useRandom
+        ? t('stream.civSubRandom', {
+            pct: rivalCiv.pct,
+            wr: rivalCiv.wr != null ? rivalCiv.wr : '—',
+            g: rivalCiv.games,
+            rpct: rs.pct,
+          })
+        : t('stream.openingSub', {
+            pct: rivalCiv.pct,
+            wr: rivalCiv.wr != null ? rivalCiv.wr : '—',
+            g: rivalCiv.games,
+          }),
     });
   }
 
@@ -457,6 +466,7 @@ export function buildDemoStats() {
       civ_played_percent: { Franks: 45, Huns: 25, Khmer: 15 },
       civ_played: { Franks: 5, Huns: 3, Khmer: 2 },
       civ_win_percent: { Franks: opts.franksWr, Huns: 44, Khmer: 30 },
+      random_stats: opts.randomPct != null ? { pct: opts.randomPct, count: Math.round(opts.randomPct / 10), games: 10 } : null,
       avg_feudal: opts.feudal,
       avg_castle: opts.castle,
       avg_imperial: opts.imperial || null,
@@ -488,6 +498,7 @@ export function buildDemoStats() {
       mainWins: 4,          // main opening WR 80% (5g in sample)
       wr: 58,
       franksWr: 62,
+      randomPct: 30,        // queues random 30% of the time
       feudal: 540,
       castle: 960,
       imperial: 2300,
@@ -506,6 +517,7 @@ export function buildDemoStats() {
       mainWins: 2,          // main opening WR 33%
       wr: 46,
       franksWr: 50,
+      randomPct: 40,        // queues random 40% of the time
       feudal: 610,
       castle: 1050,
       imperial: null,
