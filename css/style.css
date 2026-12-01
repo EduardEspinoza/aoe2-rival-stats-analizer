@@ -1673,37 +1673,37 @@ margin-top: 4px;
 /* ============================================================================
    LIVE BANNER (banner.html — permanent, AoE2Recs-style)
 
-   Color logic (readability first, over a dark backdrop):
-   - ELO      -> pure white, biggest weight (the #1 data point)
-   - Name     -> near-white (soft ice), max contrast at small size
-   - Civ/Peak -> neutral slate for secondary info
-   - One accent only: soft AoE gold on the "peak" chip (theme, not warning)
+   LIGHT theme: white translucent surface, dark high-contrast text.
+   Hierarchy: ELO (near-black, biggest) > name > civ/peak (muted slate).
+   One accent only: soft AoE gold on the "peak" chip. No shadows.
    ============================================================================ */
 
 #aoe2-banner {
   position: fixed;
   top: 14px;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(-50%) translateY(-10px);
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 6px 14px;
-  background: rgba(10, 12, 18, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 7px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  border-radius: 8px;
   z-index: 9998;
   font-family: var(--font-main);
   font-size: 11px;
   line-height: 1.25;
-  color: var(--text-primary);
+  color: #0f172a;
   opacity: 0;
-  transition: opacity 0.5s ease;
+  transition: opacity 0.4s ease, transform 0.4s ease;
 }
 
 #aoe2-banner.visible {
   opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
 #aoe2-banner.hidden {
@@ -1725,7 +1725,7 @@ margin-top: 4px;
 .banner-name {
   font-weight: 700;
   font-size: 12px;
-  color: #eef2fa;
+  color: #111827;
   max-width: 160px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1736,7 +1736,7 @@ margin-top: 4px;
 .banner-civ {
   font-size: 8px;
   font-weight: 600;
-  color: #9aa8bc;
+  color: #64748b;
   text-transform: uppercase;
   letter-spacing: 0.7px;
   line-height: 1;
@@ -1753,7 +1753,7 @@ margin-top: 4px;
 .banner-elo-value {
   font-size: 15px;
   font-weight: 800;
-  color: #ffffff;
+  color: #0f172a;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
 }
@@ -1761,20 +1761,19 @@ margin-top: 4px;
 .banner-elo-peak {
   font-size: 7.5px;
   font-weight: 700;
-  color: #e3c069;
+  color: #a16207;
   text-transform: uppercase;
   letter-spacing: 0.6px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   line-height: 1;
-  opacity: 0.95;
 }
 
 .banner-vs {
   font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 1.2px;
-  color: #6d7788;
+  color: #94a3b8;
   padding: 0 2px;
 }
 
@@ -1817,30 +1816,53 @@ margin-top: 4px;
 }
 
 .stream-card {
-  background: var(--bg-primary);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--border-accent);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  border-radius: 10px;
   padding: 12px 15px;
   font-family: var(--font-main);
-  color: var(--text-primary);
+  color: #0f172a;
   opacity: 0;
-  transform: translateY(-8px);
+  transform: translateX(0);
   transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+/* Entrance: slide in from the card's screen edge */
+.stream-card.side-you {
+  transform: translateX(-20px);
+}
+
+.stream-card.side-rival,
+.stream-card.side-vs {
+  transform: translateX(20px);
 }
 
 .stream-card.visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateX(0);
+}
+
+/* Exit: slide back out toward its edge */
+.stream-card.leaving {
+  opacity: 0;
+}
+
+.stream-card.side-you.leaving {
+  transform: translateX(-20px);
+}
+
+.stream-card.side-rival.leaving,
+.stream-card.side-vs.leaving {
+  transform: translateX(20px);
 }
 
 .stream-card-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
 }
 
 .stream-card-label {
@@ -1857,44 +1879,78 @@ margin-top: 4px;
 }
 
 .stream-card-label.side-you {
-  background: rgba(34, 197, 94, 0.12);
-  color: var(--accent-green);
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803d;
 }
 
 .stream-card-label.side-rival {
-  background: rgba(239, 68, 68, 0.12);
-  color: var(--accent-red);
+  background: rgba(220, 38, 38, 0.10);
+  color: #b91c1c;
 }
 
 .stream-card-label.side-vs {
-  background: rgba(59, 130, 246, 0.12);
-  color: var(--accent-blue);
+  background: rgba(37, 99, 235, 0.10);
+  color: #1d4ed8;
 }
 
 .stream-card-title {
   font-size: 9px;
-  font-weight: 800;
-  color: var(--text-muted);
+  font-weight: 700;
+  color: #64748b;
   text-transform: uppercase;
   letter-spacing: 0.6px;
 }
 
+/* BIG value line — the single thing the viewer reads */
 .stream-card-body {
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.35;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #0f172a;
 }
 
 .stream-card.kind-danger .stream-card-body {
-  color: var(--accent-red);
+  color: #b91c1c;
 }
 
-.stream-card.kind-vs .stream-card-body {
-  font-size: 14px;
+.stream-card.kind-success .stream-card-body {
+  color: #15803d;
+}
+
+/* Kickoff card: one row per player (name — WR) */
+.stream-card-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stream-card-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.stream-card-row-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stream-card-row-value {
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
 }
 
 .stream-card-sub {
-  font-size: 9px;
-  color: var(--text-muted);
-  margin-top: 3px;
+  font-size: 9.5px;
+  font-weight: 500;
+  color: #64748b;
+  margin-top: 4px;
+  line-height: 1.3;
 }

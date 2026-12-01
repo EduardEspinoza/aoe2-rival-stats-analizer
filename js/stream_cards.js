@@ -119,16 +119,14 @@ function buildCardPlan(left, right, stepMs, totalMs) {
     if (data) cards.push({ at, side, kind, ...data });
   };
 
-  // 1. 0s — Kickoff: overall WR of both players
+  // 1. 0s — Kickoff: overall WR of both players (special two-row layout)
   if ((left.analyzed || 0) >= 3 || (right.analyzed || 0) >= 3) {
     push(0, 'vs', 'vs', {
       title: t('stream.vsTitle'),
-      body: t('stream.vsBody', {
-        pl: left.player_name || 'Player',
-        pwr: left.win_percent != null ? `${left.win_percent}%` : '—',
-        ri: right.player_name || 'Rival',
-        rwr: right.win_percent != null ? `${right.win_percent}%` : '—',
-      }),
+      rows: [
+        { name: left.player_name || 'Player', wr: left.win_percent != null ? `${left.win_percent}%` : '—' },
+        { name: right.player_name || 'Rival', wr: right.win_percent != null ? `${right.win_percent}%` : '—' },
+      ],
       sub: t('stream.vsSub', { games: left.analyzed || right.analyzed || 0 }),
     });
   }
@@ -139,8 +137,8 @@ function buildCardPlan(left, right, stepMs, totalMs) {
     push(stepMs, 'rival', 'info', {
       title: t('stream.openingTitle'),
       label: sideLabel(right, 'stream.sideRival'),
-      body: t('stream.openingBody', {
-        open: formatOpeningName(rivalOpening.name),
+      body: t('stream.openingBody', { open: formatOpeningName(rivalOpening.name) }),
+      sub: t('stream.openingSub', {
         pct: rivalOpening.pct,
         wr: rivalOpening.wr != null ? rivalOpening.wr : '—',
         g: rivalOpening.games,
@@ -154,8 +152,8 @@ function buildCardPlan(left, right, stepMs, totalMs) {
     push(stepMs * 2, 'you', 'info', {
       title: t('stream.openingTitleYou'),
       label: sideLabel(left, 'stream.sideYou'),
-      body: t('stream.openingBody', {
-        open: formatOpeningName(myOpening.name),
+      body: t('stream.openingBody', { open: formatOpeningName(myOpening.name) }),
+      sub: t('stream.openingSub', {
         pct: myOpening.pct,
         wr: myOpening.wr != null ? myOpening.wr : '—',
         g: myOpening.games,
@@ -169,7 +167,8 @@ function buildCardPlan(left, right, stepMs, totalMs) {
     push(stepMs * 3, 'rival', 'info', {
       title: t('stream.tempoTitle'),
       label: sideLabel(right, 'stream.sideRival'),
-      body: t('stream.tempoBody', { feudal: rivalTempo.feudal || '—', castle: rivalTempo.castle || '—' }),
+      body: rivalTempo.castle != null ? t('stream.tempoBody', { castle: rivalTempo.castle }) : (rivalTempo.feudal != null ? t('stream.tempoBody', { castle: rivalTempo.feudal }) : null),
+      sub: t('stream.tempoSub', { feudal: rivalTempo.feudal || '—' }),
     });
   }
 
@@ -179,7 +178,8 @@ function buildCardPlan(left, right, stepMs, totalMs) {
     push(stepMs * 4, 'you', 'info', {
       title: t('stream.tempoTitleYou'),
       label: sideLabel(left, 'stream.sideYou'),
-      body: t('stream.tempoBody', { feudal: myTempo.feudal || '—', castle: myTempo.castle || '—' }),
+      body: myTempo.castle != null ? t('stream.tempoBody', { castle: myTempo.castle }) : (myTempo.feudal != null ? t('stream.tempoBody', { castle: myTempo.feudal }) : null),
+      sub: t('stream.tempoSub', { feudal: myTempo.feudal || '—' }),
     });
   }
 
@@ -189,8 +189,8 @@ function buildCardPlan(left, right, stepMs, totalMs) {
     push(stepMs * 5, 'rival', 'info', {
       title: t('stream.civTitle'),
       label: sideLabel(right, 'stream.sideRival'),
-      body: t('stream.civBody', {
-        civ: rivalCiv.civ,
+      body: t('stream.civBody', { civ: rivalCiv.civ }),
+      sub: t('stream.openingSub', {
         pct: rivalCiv.pct,
         wr: rivalCiv.wr != null ? rivalCiv.wr : '—',
         g: rivalCiv.games,
@@ -204,9 +204,9 @@ function buildCardPlan(left, right, stepMs, totalMs) {
     push(stepMs * 6, 'rival', 'danger', {
       title: t('stream.weakTitle'),
       label: sideLabel(right, 'stream.sideRival'),
-      body: t('stream.weakBody', {
+      body: t('stream.weakBody', { wr: Math.round(rivalWeak.wr) }),
+      sub: t('stream.weakSub', {
         open: formatOpeningName(rivalWeak.opponent_opening),
-        wr: Math.round(rivalWeak.wr),
         g: rivalWeak.games,
       }),
     });
@@ -220,9 +220,27 @@ function buildCardPlan(left, right, stepMs, totalMs) {
       label: sideLabel(right, 'stream.sideRival'),
       body: t('stream.unitBody', {
         unit: unitDisplayName(rivalUnit.name),
-        share: rivalUnit.share,
         wr: rivalUnit.wr,
+      }),
+      sub: t('stream.unitSub', {
+        share: rivalUnit.share,
         g: rivalUnit.matches,
+      }),
+    });
+  }
+
+  // 8.5 225s — Your advantage: rival's WR when HIS opponent plays your opening
+  const myAdvantage = myOpening
+    ? (right?.loss_profile?.by_opp_opening || []).find(e => e.opponent_opening === myOpening.name && e.games >= 3)
+    : null;
+  if (myAdvantage && myAdvantage.wr != null && myAdvantage.wr <= 45) {
+    push(stepMs * 7.5, 'you', 'success', {
+      title: t('stream.advantageTitle'),
+      label: sideLabel(left, 'stream.sideYou'),
+      body: t('stream.advantageBody', { wr: Math.round(myAdvantage.wr) }),
+      sub: t('stream.advantageSub', {
+        open: formatOpeningName(myOpening.name),
+        g: myAdvantage.games,
       }),
     });
   }
@@ -235,8 +253,10 @@ function buildCardPlan(left, right, stepMs, totalMs) {
       label: sideLabel(left, 'stream.sideYou'),
       body: t('stream.unitBody', {
         unit: unitDisplayName(myUnit.name),
-        share: myUnit.share,
         wr: myUnit.wr,
+      }),
+      sub: t('stream.unitSub', {
+        share: myUnit.share,
         g: myUnit.matches,
       }),
     });
@@ -248,10 +268,8 @@ function buildCardPlan(left, right, stepMs, totalMs) {
     push(stepMs * 9, 'rival', 'danger', {
       title: t('stream.lossTitle'),
       label: sideLabel(right, 'stream.sideRival'),
-      body: t('stream.lossBody', {
-        loss: formatHms(rivalDur.loss),
-        win: formatHms(rivalDur.win),
-      }),
+      body: t('stream.lossBody', { loss: formatHms(rivalDur.loss) }),
+      sub: t('stream.lossSub', { win: formatHms(rivalDur.win) }),
     });
   }
 
@@ -261,7 +279,8 @@ function buildCardPlan(left, right, stepMs, totalMs) {
     push(stepMs * 9.7, 'rival', 'info', {
       title: t('stream.boomTitle'),
       label: sideLabel(right, 'stream.sideRival'),
-      body: t('stream.boomBody', { tc2: rivalBoom.tc2, pct: rivalBoom.pct }),
+      body: t('stream.boomBody', { tc2: rivalBoom.tc2 }),
+      sub: t('stream.boomSub', { pct: rivalBoom.pct }),
     });
   }
 
@@ -295,17 +314,28 @@ function containerForSide(containers, card) {
 
 function renderCardHtml(card) {
   const sideClass = card.side === 'you' ? 'side-you' : card.side === 'rival' ? 'side-rival' : 'side-vs';
-  const kindClass = card.kind === 'danger' ? 'kind-danger' : card.kind === 'vs' ? 'kind-vs' : '';
+  const kindClass = card.kind === 'danger' ? 'kind-danger' : card.kind === 'success' ? 'kind-success' : card.kind === 'vs' ? 'kind-vs' : '';
   const labelHtml = card.label
     ? `<span class="stream-card-label ${sideClass}">${escapeHtml(card.label)}</span>`
     : '';
   const subHtml = card.sub ? `<div class="stream-card-sub">${escapeHtml(card.sub)}</div>` : '';
+
+  let mainHtml;
+  if (card.rows) {
+    // Kickoff card: one row per player (name left, WR right)
+    mainHtml = '<div class="stream-card-rows">' + card.rows.map(r =>
+      `<div class="stream-card-row"><span class="stream-card-row-name">${escapeHtml(r.name)}</span><span class="stream-card-row-value">${escapeHtml(r.wr)}</span></div>`
+    ).join('') + '</div>';
+  } else {
+    mainHtml = `<div class="stream-card-body">${escapeHtml(card.body)}</div>`;
+  }
+
   return `<div class="stream-card ${sideClass} ${kindClass}">
     <div class="stream-card-head">
       ${labelHtml}
       <span class="stream-card-title">${escapeHtml(card.title)}</span>
     </div>
-    <div class="stream-card-body">${escapeHtml(card.body)}</div>
+    ${mainHtml}
     ${subHtml}
   </div>`;
 }
@@ -315,11 +345,12 @@ function showCard(container, card, visibleMs = CARD_VISIBLE_MS) {
   wrapper.innerHTML = renderCardHtml(card);
   const el = wrapper.firstElementChild;
   container.appendChild(el);
-  // Trigger CSS entrance animation on the next frame
+  // Entrance animation on the next frame (slides in from the card's screen edge)
   requestAnimationFrame(() => el.classList.add('visible'));
-  // Fade out and remove
+  // Exit: fade + slide back toward its edge, then remove
   const hideTimer = setTimeout(() => {
     el.classList.remove('visible');
+    el.classList.add('leaving');
     setTimeout(() => el.remove(), 450);
   }, visibleMs);
   return hideTimer;
