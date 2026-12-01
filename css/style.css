@@ -1687,11 +1687,9 @@ margin-top: 4px;
   align-items: center;
   gap: 12px;
   padding: 6px 14px;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(15, 23, 42, 0.10);
-  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.90);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 6px;
   z-index: 9998;
   font-family: var(--font-main);
   font-size: 11px;
@@ -1839,31 +1837,15 @@ margin-top: 4px;
 .stream-card {
   width: 100%;
   box-sizing: border-box;
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  border-left: 4px solid #2563eb;
-  border-radius: 12px;
-  padding: 16px 18px;
+  background: rgba(255, 255, 255, 0.90);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 8px;
+  padding: 14px 16px;
   font-family: var(--font-main);
   color: #0f172a;
   opacity: 0;
   transform: translateX(0);
   transition: opacity 0.35s ease, transform 0.35s ease;
-}
-
-/* Accent edge by card kind (broadcast-insight style) */
-.stream-card.kind-danger {
-  border-left-color: #dc2626;
-}
-
-.stream-card.kind-success {
-  border-left-color: #16a34a;
-}
-
-.stream-card.side-vs {
-  border-left-color: #2563eb;
 }
 
 /* Entrance: slide in from the card's screen edge */
@@ -1899,7 +1881,9 @@ margin-top: 4px;
   display: flex;
   align-items: center;
   gap: 10px;
+  padding-bottom: 7px;
   margin-bottom: 8px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.09);
 }
 
 .stream-card-label {
