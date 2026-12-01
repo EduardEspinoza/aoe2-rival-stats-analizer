@@ -322,7 +322,10 @@
       "advantageSub": "when you play {open} ({g}g)",
       "sideYou": "YOU",
       "sideRival": "RIVAL",
-      "civSubRandom": "{pct}% of games · {wr}% WR ({g}g) · random {rpct}%"
+      "civSubRandom": "{pct}% of games · {wr}% WR ({g}g) · random {rpct}%",
+      "apmTitle": "EFFECTIVE APM",
+      "apmBody": "{apm}",
+      "apmSub": "wins {w} · losses {l}"
     }
   },
   "es": {
@@ -641,7 +644,10 @@
       "advantageSub": "cuando juegas {open} ({g}g)",
       "sideYou": "TÚ",
       "sideRival": "RIVAL",
-      "civSubRandom": "{pct}% de partidas · WR {wr}% ({g}g) · random {rpct}%"
+      "civSubRandom": "{pct}% de partidas · WR {wr}% ({g}g) · random {rpct}%",
+      "apmTitle": "APM EFECTIVA",
+      "apmBody": "{apm}",
+      "apmSub": "victorias {w} · derrotas {l}"
     }
   }
 }

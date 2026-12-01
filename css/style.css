@@ -1839,10 +1839,11 @@ margin-top: 4px;
 .stream-card {
   width: 100%;
   box-sizing: border-box;
-  background: rgba(255, 255, 255, 0.97);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(15, 23, 42, 0.10);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-left: 4px solid #2563eb;
   border-radius: 12px;
   padding: 16px 18px;
   font-family: var(--font-main);
@@ -1850,6 +1851,19 @@ margin-top: 4px;
   opacity: 0;
   transform: translateX(0);
   transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+/* Accent edge by card kind (broadcast-insight style) */
+.stream-card.kind-danger {
+  border-left-color: #dc2626;
+}
+
+.stream-card.kind-success {
+  border-left-color: #16a34a;
+}
+
+.stream-card.side-vs {
+  border-left-color: #2563eb;
 }
 
 /* Entrance: slide in from the card's screen edge */

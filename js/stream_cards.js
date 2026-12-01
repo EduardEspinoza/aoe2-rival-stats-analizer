@@ -33,15 +33,20 @@ function wrFromMatches(stats, opening) {
 }
 
 function pickTopOpening(stats) {
+  // Ambiguous openings ("Enfoque Castle", unknown) carry little viewer value;
+  // show the next concrete opening instead, skip the card if none remains.
+  const AMBIGUOUS = new Set(['fast_castle', 'castle_focus', 'Standard/Unknown', 'Mixed/No Data', 'Unknown']);
   const freq = stats?.player_profile?.per_opening_frequency || {};
-  const entries = Object.entries(freq).sort((a, b) => b[1] - a[1]);
+  const entries = Object.entries(freq)
+    .filter(([name]) => !AMBIGUOUS.has(name))
+    .sort((a, b) => b[1] - a[1]);
   for (const [name, pct] of entries) {
     const { wr, games } = wrFromMatches(stats, name);
     if (games >= 3) {
       return { name, pct, wr, games };
     }
   }
-  // Fallback to the most frequent even if the WR sample is small but >= 1 game
+  // Fallback to the most frequent concrete opening even if the WR sample is small
   if (entries.length > 0 && (stats.analyzed || 0) >= 5) {
     const [name, pct] = entries[0];
     const { wr, games } = wrFromMatches(stats, name);
@@ -101,6 +106,17 @@ function pickBoomStat(stats) {
   const pct = stats?.tc2_pct;
   if (tc2 == null || tc2 === 'N/A' || !pct || pct < 30) return null;
   return { tc2, pct };
+}
+
+function pickApm(stats) {
+  const apm = stats?.avg_eapm;
+  if (apm == null || apm <= 0) return null;
+  const data = { apm: Math.round(apm) };
+  if (stats.avg_eapm_wins != null && stats.avg_eapm_losses != null) {
+    data.wins = Math.round(stats.avg_eapm_wins);
+    data.losses = Math.round(stats.avg_eapm_losses);
+  }
+  return data;
 }
 
 // Card label = the player's actual username (dynamic), with static fallback
@@ -183,6 +199,17 @@ function buildCardPlan(left, right, stepMs, totalMs) {
     });
   }
 
+  // 5.4 135s — Your mechanical speed (EAPM, split by result when available)
+  const myApm = pickApm(left);
+  if (myApm) {
+    push(stepMs * 4.4, 'you', 'info', {
+      title: t('stream.apmTitle'),
+      label: sideLabel(left, 'stream.sideYou'),
+      body: t('stream.apmBody', { apm: myApm.apm }),
+      sub: myApm.wins != null ? t('stream.apmSub', { w: myApm.wins, l: myApm.losses }) : null,
+    });
+  }
+
   // 6. 150s — Rival's main civilization (+ how often he queues random)
   const rivalCiv = pickTopCiv(right);
   if (rivalCiv) {
@@ -204,6 +231,17 @@ function buildCardPlan(left, right, stepMs, totalMs) {
             wr: rivalCiv.wr != null ? rivalCiv.wr : '—',
             g: rivalCiv.games,
           }),
+    });
+  }
+
+  // 6.4 165s — Rival's mechanical speed
+  const rivalApm = pickApm(right);
+  if (rivalApm) {
+    push(stepMs * 5.4, 'rival', 'info', {
+      title: t('stream.apmTitle'),
+      label: sideLabel(right, 'stream.sideRival'),
+      body: t('stream.apmBody', { apm: rivalApm.apm }),
+      sub: rivalApm.wins != null ? t('stream.apmSub', { w: rivalApm.wins, l: rivalApm.losses }) : null,
     });
   }
 
@@ -470,6 +508,9 @@ export function buildDemoStats() {
       avg_feudal: opts.feudal,
       avg_castle: opts.castle,
       avg_imperial: opts.imperial || null,
+      avg_eapm: opts.eapm,
+      avg_eapm_wins: opts.eapmWin,
+      avg_eapm_losses: opts.eapmLoss,
       loss_profile: {
         by_opp_opening: [
           { opponent_opening: 'scout_rush', games: 4, wins: 1, losses: 3, wr: 25, avg_loss_duration: 870, loss_samples: 3 },
@@ -502,6 +543,9 @@ export function buildDemoStats() {
       feudal: 540,
       castle: 960,
       imperial: 2300,
+      eapm: 92,
+      eapmWin: 96,
+      eapmLoss: 85,
       winDuration: 1580,    // 26:20
       lossDuration: 980,    // 16:20
       tc2: '17:45',
@@ -521,6 +565,9 @@ export function buildDemoStats() {
       feudal: 610,
       castle: 1050,
       imperial: null,
+      eapm: 78,
+      eapmWin: 84,
+      eapmLoss: 71,
       winDuration: 1300,    // 21:40
       lossDuration: 900,    // 15:00
       tc2: '18:10',
