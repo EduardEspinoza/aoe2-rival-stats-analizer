@@ -1837,15 +1837,16 @@ margin-top: 4px;
 .stream-card {
   width: 100%;
   box-sizing: border-box;
-  background: rgba(255, 255, 255, 0.90);
-  border: 1px solid rgba(15, 23, 42, 0.14);
-  border-radius: 8px;
-  padding: 14px 16px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  border-radius: 6px;
+  overflow: hidden;
+  padding: 0 16px 14px;
   font-family: var(--font-main);
   color: #0f172a;
   opacity: 0;
   transform: translateX(0);
-  transition: opacity 0.35s ease, transform 0.35s ease;
+  transition: opacity 0.28s cubic-bezier(0.25, 0.9, 0.3, 1), transform 0.28s cubic-bezier(0.25, 0.9, 0.3, 1);
 }
 
 /* Entrance: slide in from the card's screen edge */
@@ -1877,13 +1878,14 @@ margin-top: 4px;
   transform: translateX(20px);
 }
 
+/* Broadcast header plate: solid dark band carrying the player tag + metric name */
 .stream-card-head {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-bottom: 7px;
-  margin-bottom: 8px;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.09);
+  margin: 0 -16px 10px;
+  padding: 7px 14px;
+  background: #131c2b;
 }
 
 .stream-card-label {
@@ -1900,26 +1902,26 @@ margin-top: 4px;
 }
 
 .stream-card-label.side-you {
-  background: rgba(22, 163, 74, 0.12);
-  color: #15803d;
+  background: rgba(74, 222, 128, 0.16);
+  color: #4ade80;
 }
 
 .stream-card-label.side-rival {
-  background: rgba(220, 38, 38, 0.10);
-  color: #b91c1c;
+  background: rgba(248, 113, 113, 0.16);
+  color: #fca5a5;
 }
 
 .stream-card-label.side-vs {
-  background: rgba(37, 99, 235, 0.10);
-  color: #1d4ed8;
+  background: rgba(147, 197, 253, 0.18);
+  color: #93c5fd;
 }
 
 .stream-card-title {
   font-size: 11px;
   font-weight: 700;
-  color: #64748b;
+  color: #cbd5e1;
   text-transform: uppercase;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.7px;
 }
 
 /* BIG value line — the single thing the viewer reads */
