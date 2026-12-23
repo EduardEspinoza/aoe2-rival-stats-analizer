@@ -97,8 +97,7 @@ function emptyBuckets() {
  * @param {Array} actions  stream raíz de acciones del análisis (analysisData.actions)
  * @param {number} playerNumber  1 o 2
  * @param {number} durationSec  duración de la partida en segundos
- */
-export function computeEapgmSplit(actions, playerNumber, durationSec) {
+ */export function computeEapgmSplit(actions, playerNumber, durationSec) {
   if (!Array.isArray(actions) || !actions.length || !durationSec || durationSec <= 0) {
     return null;
   }
@@ -108,7 +107,8 @@ export function computeEapgmSplit(actions, playerNumber, durationSec) {
 
   const counts = emptyBuckets();
   for (const a of actions) {
-    if (a.player !== playerNumber) continue;
+    // Los pseudo-eventos del análisis en vivo ya vienen filtrados por jugador
+    if (a.player != null && a.player !== playerNumber) continue;
     const cat = classifyAction(a);
     if (cat === null) continue;
     const sec = parseActionSec(a.timestamp);
@@ -252,23 +252,126 @@ function speedMultiplier(speed) {
   return Number.isFinite(num) && num > 1 ? num : 1;
 }
 
+/**
+ * Convierte los eventos por jugador del análisis en vivo de Companion
+ * (queuedUnits/queuedTechs/queuedBuildings/market) en pseudo-acciones
+ * compatibles con classifyAction/computeEapgmSplit.
+ */
+export function eventsToActions(p) {
+  const out = [];
+  for (const e of (p.queuedUnits || [])) {
+    out.push({ timestamp: e.timestamp, type: 'DE_QUEUE', payload: { unit: e.unit, amount: e.amount || 1 } });
+  }
+  for (const e of (p.queuedBuildings || [])) {
+    out.push({ timestamp: e.timestamp, type: 'BUILD', payload: { building: e.unit } });
+  }
+  for (const e of (p.queuedTechs || [])) {
+    out.push({ timestamp: e.timestamp, type: 'RESEARCH', payload: { technology: e.unit } });
+  }
+  for (const e of (p.market || [])) {
+    out.push({ timestamp: e.timestamp, type: (e.type || 'buy').toUpperCase(), payload: { resource: e.unit, amount: e.amount || 1 } });
+  }
+  return out;
+}
+
 export function attachEapgmSplit(gameRecord, analysisData) {
-  const actions = Array.isArray(analysisData?.actions) ? analysisData.actions : null;
-  if (!actions) return null;
-  const durationSec = analysisData.duration
-    ? (parseActionSec(analysisData.duration) ?? null)
-    : null;
-  if (durationSec == null) return null;
-  const speedMult = speedMultiplier(analysisData.speed);
+  const durationRaw = analysisData?.duration;
+  const durationSec = typeof durationRaw === 'number'
+    ? durationRaw
+    : (durationRaw ? parseActionSec(durationRaw) : null);
+  if (!durationSec || durationSec <= 0) return null;
+  const speedMult = speedMultiplier(analysisData?.speed);
+
+  // Ruta A: stream crudo de acciones a nivel raíz (parser local / respuestas completas)
+  const rootActions = Array.isArray(analysisData?.actions) ? analysisData.actions : null;
+
+  // Ruta B: eventos por jugador (API en vivo de Companion)
+  let usedEvents = false;
   for (const side of ['player', 'opponent']) {
     const p = gameRecord[side];
-    if (p && p.number != null) {
-      p.eapgmSplit = computeEapgmSplit(actions, p.number, durationSec);
+    if (!p || p.number == null) continue;
+
+    let playerActions = null;
+    let source = null;
+    if (rootActions) {
+      playerActions = rootActions.filter(a => a.player === p.number);
+      p.actions = playerActions;
+      source = 'actions';
+      p.eapgmSplit = computeEapgmSplit(rootActions, p.number, durationSec);
+      p.eapgmSplit.source = source;
       // Idle TC estilo CaptureAge (tcActivityRecord[101] reconstruido)
-      p.tcIdle = computeTcIdle(actions.filter(a => a.player === p.number), durationSec, analysisData.uptimes, speedMult);
-      // Stream de acciones propio del jugador (para features del clasificador)
-      p.actions = actions.filter(a => a.player === p.number);
+      p.tcIdle = computeTcIdle(playerActions, durationSec, analysisData.uptimes, speedMult);
+      if (p.tcIdle) p.tcIdle.source = source;
+    } else if (p.queuedUnits || p.queuedTechs || p.queuedBuildings) {
+      // API en vivo: sin stream crudo. El split es de PRODUCCIÓN (sin micro
+      // militar: MOVE/PATROL/ORDER no están en el análisis en vivo).
+      playerActions = eventsToActions(p);
+      p.actions = playerActions;
+      usedEvents = true;
+      source = 'events';
+      p.eapgmSplit = computeEapgmSplit(playerActions, p.number, durationSec);
+      if (p.eapgmSplit) p.eapgmSplit.source = source;
+      p.tcIdle = computeTcIdleFromEvents(playerActions, durationSec, p.uptimes, speedMult);
+      if (p.tcIdle) p.tcIdle.source = source;
     }
   }
   return gameRecord;
+}
+
+/**
+ * Idle TC desde eventos del análisis en vivo (sin id de edificio productor).
+ * Enfoque "pool de TCs": el jugador está con TCs ocupados desde el encolado
+ * de aldeanos / techs de TC hasta que la producción termina. Con 1 TC es
+ * exacto; con varios mide el tiempo en que NINGÚN TC producía.
+ */
+export function computeTcIdleFromEvents(playerActions, durationSec, uptimes, speedMult = 1) {
+  if (!Array.isArray(playerActions) || !durationSec || durationSec <= 0) return null;
+  const uptimeByTech = new Map();
+  for (const u of (uptimes || [])) {
+    uptimeByTech.set(normalizeName(u.age), parseActionSec(u.timestamp));
+  }
+  const events = [];
+  for (const a of playerActions) {
+    const t = parseActionSec(a.timestamp);
+    if (t == null) continue;
+    if (a.type === 'DE_QUEUE') {
+      const unit = normalizeName(a.payload?.unit);
+      if (unit !== 'villager') continue;
+      const amount = Math.max(1, a.payload?.amount || 1);
+      events.push({ t, dur: VILLAGER_TRAIN * amount / speedMult, tech: null });
+    } else if (a.type === 'RESEARCH') {
+      const tech = normalizeName(a.payload?.technology);
+      // Solo techs que se investigan en el TC (los avanques de edad se cierran
+      // con la uptimes exacta del análisis)
+      if (TECH_TRAIN[tech] == null && !uptimeByTech.has(tech)) continue;
+      const end = uptimeByTech.get(tech);
+      const dur = end != null ? Math.max(0, end - t) : TECH_TRAIN[tech] / speedMult;
+      events.push({ t, dur, tech });
+    }
+  }
+  if (!events.length) return null;
+
+  events.sort((a, b) => a.t - b.t);
+  const intervals = [];
+  let curStart = null, curEnd = null;
+  for (const e of events) {
+    const end = e.t + e.dur;
+    if (curStart === null) { curStart = e.t; curEnd = end; continue; }
+    if (e.t > curEnd) { intervals.push([curStart, curEnd]); curStart = e.t; curEnd = end; }
+    else if (end > curEnd) curEnd = end;
+  }
+  if (curStart !== null) intervals.push([curStart, curEnd]);
+
+  const first15End = Math.min(durationSec, 900);
+  let busyTotal = 0, busyFirst15 = 0;
+  for (const [s, e] of intervals) {
+    busyTotal += Math.max(0, Math.min(e, durationSec) - s);
+    busyFirst15 += Math.max(0, Math.min(e, first15End) - Math.min(s, first15End));
+  }
+  return {
+    tcs: 1, // pool: no hay granularidad por TC en el análisis en vivo
+    idleTcTotal: Math.round(Math.max(0, durationSec - busyTotal)),
+    idleTcFirst15: Math.round(Math.max(0, first15End - busyFirst15)),
+    source: 'events',
+  };
 }

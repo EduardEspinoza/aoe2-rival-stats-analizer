@@ -66,6 +66,8 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
     idle_tc_wins: [],
     idle_tc_losses: [],
     tcs_count: [],
+    eapgm_sources: [],
+    idle_tc_sources: [],
     eapm_losses: [],
     prefer_random: [],
     techs_after_age: { feudal: [], castle: [], imperial: [] },
@@ -732,6 +734,7 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
         if (winner) stats.eapgm_wins[cat].push(meSplit.eapgm[cat]);
         else stats.eapgm_losses[cat].push(meSplit.eapgm[cat]);
       }
+      if (meSplit.source) stats.eapgm_sources.push(meSplit.source);
     }
     // Idle TC estilo CaptureAge (segundos; por TC, como lo acumula el juego)
     const meTcIdle = mePlayer.tcIdle;
@@ -739,6 +742,7 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
       stats.idle_tc.push(meTcIdle.idleTcTotal);
       stats.idle_tc_first15.push(meTcIdle.idleTcFirst15);
       if (meTcIdle.tcs != null) stats.tcs_count.push(meTcIdle.tcs);
+      if (meTcIdle.source) stats.idle_tc_sources.push(meTcIdle.source);
       if (winner) stats.idle_tc_wins.push(meTcIdle.idleTcTotal);
       else stats.idle_tc_losses.push(meTcIdle.idleTcTotal);
     }
@@ -1010,6 +1014,13 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
   stats.avg_idle_tc_wins = average(stats.idle_tc_wins);
   stats.avg_idle_tc_losses = average(stats.idle_tc_losses);
   stats.avg_tcs_count = average(stats.tcs_count);
+  // fuente de las métricas: 'actions' (stream crudo, réplica completa) o
+  // 'events' (solo producción del análisis en vivo) — 'mixed' si ambas
+  const uniq = a => [...new Set(a.filter(Boolean))];
+  const eapgmSrc = uniq(stats.eapgm_sources);
+  const idleSrc = uniq(stats.idle_tc_sources);
+  stats.eapgm_source = eapgmSrc.length === 1 ? eapgmSrc[0] : (eapgmSrc.length ? 'mixed' : null);
+  stats.idle_tc_source = idleSrc.length === 1 ? idleSrc[0] : (idleSrc.length ? 'mixed' : null);
 
   const totalMaps = Object.values(stats.map_played).reduce((a, b) => a + b, 0);
   stats.map_played_percent = {};

@@ -297,7 +297,9 @@
       "idleTc": "Idle TC",
       "idleTcFirst15": "Idle 15min",
       "tcsPerGame": "TCs/game",
-      "perTc": "per TC"
+      "perTc": "per TC",
+      "productionOnly": "production",
+      "noTcProducing": "no TC producing"
     },
     "stream": {
       "vsTitle": "MATCHUP",
@@ -627,7 +629,9 @@
       "idleTc": "Idle TC",
       "idleTcFirst15": "Idle 15min",
       "tcsPerGame": "TCs/partida",
-      "perTc": "por TC"
+      "perTc": "por TC",
+      "productionOnly": "producción",
+      "noTcProducing": "sin TC produciendo"
     },
     "stream": {
       "vsTitle": "ENFRENTAMIENTO",

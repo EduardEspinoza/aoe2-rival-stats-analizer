@@ -120,7 +120,27 @@ minúscula pero el análisis trae `'FEUDAL_AGE'`, y las `uptimes` venían a nive
 raíz sin adjuntarse al jugador. Con el fix, `t_feudal`/`t_castle` vuelven a
 funcionar y el clasificador recupera los criterios de Fast Feudal/Castle.
 
-## 6. Límites honestos (nada de humo)
+## 7. Fuentes de datos: API viva vs parser local (importante)
+
+La API en vivo de Companion (`/api/matches/{id}/analysis`) **no** incluye el
+stream crudo de acciones: trae por jugador `queuedUnits`, `queuedTechs`,
+`queuedBuildings`, `market`, `uptimes`, `timeseries` y `eapm`/`eapmPerMinute`.
+El stream completo (`actions` con MOVE/PATROL/ORDER y el id del edificio
+productor) solo está disponible en respuestas del parser local.
+
+Por eso `captureage_metrics.js` tiene dos rutas, marcadas en `source`:
+
+| Fuente | Split EAPGM | Idle TC | Etiqueta en la UI |
+|---|---|---|---|
+| `actions` (parser local) | Réplica completa (eco/militar/other con micro) | Por TC, con id de edificio | sin etiqueta |
+| `events` (API viva) | **Solo producción** (encolados + mercado; sin micro militar) | Pool: tiempo sin NINGÚN TC produciendo (con 1 TC es exacto) | "(producción)" / "(sin TC produciendo)" |
+
+Ambas escalas NO son comparables entre sí (la de eventos es un subconjunto).
+La comparación válida es tú vs rival con la misma fuente. `stats.js` registra
+`eapgm_source` / `idle_tc_source` ('actions' | 'events' | 'mixed') y el
+dashboard etiqueta en consecuencia.
+
+## 8. Límites honestos (nada de humo)
 
 - Nuestro split EAPGM es una **aproximación de la definición del juego**: sin
   los snapshots de `achievementSnapshots` no podemos distinguir actor por
