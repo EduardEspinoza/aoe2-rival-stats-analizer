@@ -133,12 +133,12 @@ Por eso `captureage_metrics.js` tiene dos rutas, marcadas en `source`:
 | Fuente | Split EAPGM | Idle TC | Etiqueta en la UI |
 |---|---|---|---|
 | `actions` (parser local) | Réplica completa (eco/militar/other con micro) | Por TC, con id de edificio | sin etiqueta |
-| `events` (API viva) | **Solo producción** (encolados + mercado; sin micro militar) | Pool: tiempo sin NINGÚN TC produciendo (con 1 TC es exacto) | "(producción)" / "(sin TC produciendo)" |
+| `events` (API viva) | **Estimado**: la APM real de Companion (`eapm` + curva `eapmPerMinute`) repartida por la proporción eco/militar de la producción | Pool: tiempo sin NINGÚN TC produciendo (con 1 TC es exacto) | "(estimado)" / "(sin TC produciendo)" |
 
-Ambas escalas NO son comparables entre sí (la de eventos es un subconjunto).
-La comparación válida es tú vs rival con la misma fuente. `stats.js` registra
-`eapgm_source` / `idle_tc_source` ('actions' | 'events' | 'mixed') y el
-dashboard etiqueta en consecuencia.
+Ambas escalas NO son comparables entre sí (la estimada parte de la APM real
+completa; la otra del stream crudo). La comparación válida es tú vs rival con
+la misma fuente. El idle TC se desglosa **por edad** (Oscura/Feudal/Castillo/
+Imperial, mediana por partida) en ambas rutas.
 
 ## 8. Límites honestos (nada de humo)
 

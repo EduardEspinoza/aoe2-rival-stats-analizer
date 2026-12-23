@@ -299,7 +299,12 @@
       "tcsPerGame": "TCs/game",
       "perTc": "per TC",
       "productionOnly": "production",
-      "noTcProducing": "no TC producing"
+      "noTcProducing": "no TC producing",
+      "estimated": "estimated",
+      "ageDark": "Dark",
+      "ageFeudal": "Feudal",
+      "ageCastle": "Castle",
+      "ageImperial": "Imperial"
     },
     "stream": {
       "vsTitle": "MATCHUP",
@@ -631,7 +636,12 @@
       "tcsPerGame": "TCs/partida",
       "perTc": "por TC",
       "productionOnly": "producción",
-      "noTcProducing": "sin TC produciendo"
+      "noTcProducing": "sin TC produciendo",
+      "estimated": "estimado",
+      "ageDark": "Oscura",
+      "ageFeudal": "Feudal",
+      "ageCastle": "Castillo",
+      "ageImperial": "Imperial"
     },
     "stream": {
       "vsTitle": "ENFRENTAMIENTO",

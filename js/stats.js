@@ -66,7 +66,9 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
     idle_tc_wins: [],
     idle_tc_losses: [],
     tcs_count: [],
+    idle_tc_by_age: { dark: [], feudal: [], castle: [], imperial: [] },
     eapgm_sources: [],
+    eapgm_estimated_flags: [],
     idle_tc_sources: [],
     eapm_losses: [],
     prefer_random: [],
@@ -735,6 +737,7 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
         else stats.eapgm_losses[cat].push(meSplit.eapgm[cat]);
       }
       if (meSplit.source) stats.eapgm_sources.push(meSplit.source);
+      stats.eapgm_estimated_flags.push(meSplit.estimated === true);
     }
     // Idle TC estilo CaptureAge (segundos; por TC, como lo acumula el juego)
     const meTcIdle = mePlayer.tcIdle;
@@ -743,6 +746,11 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
       stats.idle_tc_first15.push(meTcIdle.idleTcFirst15);
       if (meTcIdle.tcs != null) stats.tcs_count.push(meTcIdle.tcs);
       if (meTcIdle.source) stats.idle_tc_sources.push(meTcIdle.source);
+      if (meTcIdle.idleByAge) {
+        for (const k of ['dark', 'feudal', 'castle', 'imperial']) {
+          if (meTcIdle.idleByAge[k] != null) stats.idle_tc_by_age[k].push(meTcIdle.idleByAge[k]);
+        }
+      }
       if (winner) stats.idle_tc_wins.push(meTcIdle.idleTcTotal);
       else stats.idle_tc_losses.push(meTcIdle.idleTcTotal);
     }
@@ -1014,6 +1022,11 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
   stats.avg_idle_tc_wins = average(stats.idle_tc_wins);
   stats.avg_idle_tc_losses = average(stats.idle_tc_losses);
   stats.avg_tcs_count = average(stats.tcs_count);
+  // Idle TC por edad: mediana por ventana (más robusta que el promedio)
+  stats.idle_tc_by_age_medians = {};
+  for (const k of ['dark', 'feudal', 'castle', 'imperial']) {
+    stats.idle_tc_by_age_medians[k] = median(stats.idle_tc_by_age[k]);
+  }
   // fuente de las métricas: 'actions' (stream crudo, réplica completa) o
   // 'events' (solo producción del análisis en vivo) — 'mixed' si ambas
   const uniq = a => [...new Set(a.filter(Boolean))];
@@ -1021,6 +1034,7 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
   const idleSrc = uniq(stats.idle_tc_sources);
   stats.eapgm_source = eapgmSrc.length === 1 ? eapgmSrc[0] : (eapgmSrc.length ? 'mixed' : null);
   stats.idle_tc_source = idleSrc.length === 1 ? idleSrc[0] : (idleSrc.length ? 'mixed' : null);
+  stats.eapgm_estimated = stats.eapgm_estimated_flags.some(Boolean);
 
   const totalMaps = Object.values(stats.map_played).reduce((a, b) => a + b, 0);
   stats.map_played_percent = {};

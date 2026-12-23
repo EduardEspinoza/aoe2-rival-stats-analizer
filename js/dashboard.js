@@ -1232,8 +1232,7 @@ function renderTabEconomy(stats) {
       const peak = stats.avg_eapgm_peak?.[cat];
       const wins = stats.avg_eapgm_wins?.[cat];
       const losses = stats.avg_eapgm_losses?.[cat];
-      const prodTag = stats.eapgm_source === 'events' || stats.eapgm_source === 'mixed'
-        ? ` (${t('summary.productionOnly')})` : '';
+      const prodTag = stats.eapgm_estimated ? ` (${t('summary.estimated')})` : '';
       html += `<div class="eco-card">
         <div class="eco-card-title">${t(key)}${prodTag}</div>
         <div class="eco-card-value">${Math.round(v)}</div>
@@ -1253,9 +1252,16 @@ function renderTabEconomy(stats) {
     html += `<div class="eco-card">
       <div class="eco-card-title">${t('summary.idleTc')}${stats.avg_tcs_count === 1 ? '' : ` (${t('summary.perTc')})`}${poolTag}</div>
       <div class="eco-card-value">${formatHms(stats.avg_idle_tc)}</div>
-      <div class="eco-card-sub">${stats.avg_idle_tc_first15 != null ? `${t('summary.idleTcFirst15')}: ${formatHms(stats.avg_idle_tc_first15)}` : ''}${tcsInfo}
-        ${stats.avg_idle_tc_wins != null && stats.avg_idle_tc_losses != null ? ` · ${t('summary.wins')}: ${formatHms(stats.avg_idle_tc_wins)} · ${t('summary.losses')}: ${formatHms(stats.avg_idle_tc_losses)}` : ''}</div>
-    </div>`;
+      <div class="eco-card-sub">${stats.avg_idle_tc_wins != null && stats.avg_idle_tc_losses != null ? `${t('summary.wins')}: ${formatHms(stats.avg_idle_tc_wins)} · ${t('summary.losses')}: ${formatHms(stats.avg_idle_tc_losses)} · ` : ''}${tcsInfo}</div>`;
+    // Desglose por edad (mediana más robusta que el promedio por ventana)
+    if (stats.idle_tc_by_age_medians) {
+      const ageKeys = [['dark', 'summary.ageDark'], ['feudal', 'summary.ageFeudal'], ['castle', 'summary.ageCastle'], ['imperial', 'summary.ageImperial']];
+      const parts = ageKeys
+        .filter(([k]) => stats.idle_tc_by_age_medians[k] != null)
+        .map(([k, label]) => `${t(label)} ${formatHms(stats.idle_tc_by_age_medians[k])}`);
+      if (parts.length) html += `<div class="eco-card-sub">${parts.join(' · ')}</div>`;
+    }
+    html += `</div>`;
   }
 
   html += '</div>';

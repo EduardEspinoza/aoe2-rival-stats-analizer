@@ -175,6 +175,58 @@ const TECH_TRAIN = {
   'imperial age': 90,
 };
 
+/** Ventanas por edad a partir de uptimes: dark/feudal/castle/imperial. */
+function ageWindows(uptimes, durationSec) {
+  const find = name => {
+    const u = (uptimes || []).find(x => normalizeName(x.age) === name);
+    const s = u ? parseActionSec(u.timestamp) : null;
+    return s != null ? s : null;
+  };
+  const tFeudal = find('feudal_age') ?? durationSec;
+  const tCastle = find('castle_age') ?? durationSec;
+  const tImperial = find('imperial_age') ?? durationSec;
+  return [
+    { key: 'dark', start: 0, end: Math.min(tFeudal, durationSec) },
+    { key: 'feudal', start: Math.min(tFeudal, durationSec), end: Math.min(tCastle, durationSec) },
+    { key: 'castle', start: Math.min(tCastle, durationSec), end: Math.min(tImperial, durationSec) },
+    { key: 'imperial', start: Math.min(tImperial, durationSec), end: durationSec },
+  ];
+}
+
+/** Idle por ventana: Σ_TC (largo ventana − ocupado en ventana). */
+function idleByWindowsPerTc(byTcIntervals, windows) {
+  const out = {};
+  for (const w of windows) {
+    const len = Math.max(0, w.end - w.start);
+    if (len <= 0) { out[w.key] = 0; continue; }
+    let busy = 0;
+    for (const intervals of byTcIntervals) {
+      let b = 0;
+      for (const [s, e] of intervals) {
+        b += Math.max(0, Math.min(e, w.end) - Math.max(s, w.start));
+      }
+      busy += Math.min(b, len);
+    }
+    out[w.key] = Math.round(Math.max(0, len * byTcIntervals.length - busy));
+  }
+  return out;
+}
+
+/** Idle por ventana sobre la unión de ocupación (pool de TCs). */
+function idleByWindowsUnion(intervals, windows) {
+  const out = {};
+  for (const w of windows) {
+    const len = Math.max(0, w.end - w.start);
+    if (len <= 0) { out[w.key] = 0; continue; }
+    let busy = 0;
+    for (const [s, e] of intervals) {
+      busy += Math.max(0, Math.min(e, w.end) - Math.max(s, w.start));
+    }
+    out[w.key] = Math.round(Math.max(0, len - busy));
+  }
+  return out;
+}
+
 export function computeTcIdle(playerActions, durationSec, uptimes, speedMult = 1) {
   if (!Array.isArray(playerActions) || !durationSec || durationSec <= 0) return null;
 
@@ -217,6 +269,7 @@ export function computeTcIdle(playerActions, durationSec, uptimes, speedMult = 1
   }
   let idleTotal = 0, idleFirst15 = 0;
   const first15End = Math.min(durationSec, 900);
+  const byTcIntervals = [];
   for (const [, evs] of byTc) {
     evs.sort((a, b) => a.t - b.t);
     let curStart = null, curEnd = null;
@@ -228,6 +281,7 @@ export function computeTcIdle(playerActions, durationSec, uptimes, speedMult = 1
       else if (end > curEnd) curEnd = end;
     }
     if (curStart !== null) intervals.push([curStart, curEnd]);
+    byTcIntervals.push(intervals);
     let busyTotal = 0, busyFirst15 = 0;
     for (const [s, e] of intervals) {
       busyTotal += Math.max(0, Math.min(e, durationSec) - s);
@@ -241,6 +295,8 @@ export function computeTcIdle(playerActions, durationSec, uptimes, speedMult = 1
     tcs: byTc.size,
     idleTcTotal: Math.round(idleTotal),
     idleTcFirst15: Math.round(idleFirst15),
+    idleByAge: idleByWindowsPerTc(byTcIntervals, ageWindows(uptimes, durationSec)),
+    source: 'actions',
   };
 }
 
@@ -309,8 +365,47 @@ export function attachEapgmSplit(gameRecord, analysisData) {
       p.actions = playerActions;
       usedEvents = true;
       source = 'events';
-      p.eapgmSplit = computeEapgmSplit(playerActions, p.number, durationSec);
-      if (p.eapgmSplit) p.eapgmSplit.source = source;
+      const prodSplit = computeEapgmSplit(playerActions, p.number, durationSec);
+      if (prodSplit) {
+        // La producción sola confunde frente al EAPM real de Companion (que
+        // incluye micro). Repartimos la APM real del jugador según su
+        // proporción de producción eco/militar, curva por minuto incluida.
+        const prodTotal = prodSplit.counts.eco + prodSplit.counts.military;
+        const ecoShare = prodTotal > 0 ? prodSplit.counts.eco / prodTotal : null;
+        if (ecoShare != null && p.eapmPerMinute && typeof p.eapmPerMinute === 'object') {
+          const curve = Object.entries(p.eapmPerMinute)
+            .map(([min, apm]) => ({ minute: parseInt(min, 10), apm: Number(apm) || 0 }))
+            .filter(d => !isNaN(d.minute))
+            .sort((a, b) => a.minute - b.minute);
+          const scale = v => Math.round(v * 100) / 100;
+          const realTotal = curve.length
+            ? scale(curve.reduce((a, b) => a + b.apm, 0) / Math.max(1, curve.length))
+            : (typeof p.eapm === 'number' ? p.eapm : null);
+          prodSplit.eapgm = {
+            total: realTotal ?? 0,
+            eco: realTotal != null ? scale(realTotal * ecoShare) : 0,
+            military: realTotal != null ? scale(realTotal * (1 - ecoShare)) : 0,
+            other: 0,
+          };
+          prodSplit.peak = {
+            total: curve.length ? Math.max(...curve.map(c => c.apm)) : 0,
+            eco: curve.length ? Math.round(Math.max(...curve.map(c => c.apm * ecoShare)) * 10) / 10 : 0,
+            military: curve.length ? Math.round(Math.max(...curve.map(c => c.apm * (1 - ecoShare))) * 10) / 10 : 0,
+            other: 0,
+          };
+          prodSplit.series = curve.map(c => ({
+            minute: c.minute,
+            total: scale(c.apm),
+            eco: scale(c.apm * ecoShare),
+            military: scale(c.apm * (1 - ecoShare)),
+            other: 0,
+          }));
+          prodSplit.estimated = true;
+          prodSplit.ecoShare = Math.round(ecoShare * 1000) / 1000;
+        }
+        prodSplit.source = source;
+        p.eapgmSplit = prodSplit;
+      }
       p.tcIdle = computeTcIdleFromEvents(playerActions, durationSec, p.uptimes, speedMult);
       if (p.tcIdle) p.tcIdle.source = source;
     }
@@ -372,6 +467,7 @@ export function computeTcIdleFromEvents(playerActions, durationSec, uptimes, spe
     tcs: 1, // pool: no hay granularidad por TC en el análisis en vivo
     idleTcTotal: Math.round(Math.max(0, durationSec - busyTotal)),
     idleTcFirst15: Math.round(Math.max(0, first15End - busyFirst15)),
+    idleByAge: idleByWindowsUnion(intervals, ageWindows(uptimes, durationSec)),
     source: 'events',
   };
 }
