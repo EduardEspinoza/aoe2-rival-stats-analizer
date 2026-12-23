@@ -87,6 +87,17 @@ export function parseGameJson(analysisData, playerId) {
     gameRecord.opponent = playersData[1];
   }
 
+  // Algunas respuestas (y el parser local) traen uptimes/actions a nivel raíz
+  // filtradas por player number; se adjuntan al jugador correspondiente.
+  if (Array.isArray(analysisData.uptimes)) {
+    for (const side of ['player', 'opponent']) {
+      const p = gameRecord[side];
+      if (p && p.number != null && !p.uptimes) {
+        p.uptimes = analysisData.uptimes.filter(u => u.player === p.number);
+      }
+    }
+  }
+
   // Métricas estilo CaptureAge (EAPGM eco/militar/total + peak) si el análisis
   // incluye el stream de acciones. Silencioso si no está disponible.
   attachEapgmSplit(gameRecord, analysisData);
@@ -104,9 +115,9 @@ export function extractEarlyFeatures(playerData) {
   // Whether the player queued random (from Companion replay parsing)
   features.prefer_random = playerData.preferRandom != null ? (playerData.preferRandom ? 1 : 0) : null;
 
-  const tFeudalObj = uptimes.find(u => u.age === 'feudal_age')
+  const tFeudalObj = uptimes.find(u => (u.age || '').toLowerCase() === 'feudal_age')
     || events.find(e => e.type === 'tech' && e.name === 'feudal_age');
-  const tCastleObj = uptimes.find(u => u.age === 'castle_age')
+  const tCastleObj = uptimes.find(u => (u.age || '').toLowerCase() === 'castle_age')
     || events.find(e => e.type === 'tech' && e.name === 'castle_age');
 
   features.t_feudal = tFeudalObj ? (parseTimestamp(tFeudalObj.timestamp) || null) : null;

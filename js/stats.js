@@ -61,6 +61,10 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
     eapgm_wins: { eco: [], military: [], total: [] },
     eapgm_losses: { eco: [], military: [], total: [] },
     eapgm_peak: { eco: [], military: [], total: [] },
+    idle_tc: [],
+    idle_tc_first15: [],
+    idle_tc_wins: [],
+    idle_tc_losses: [],
     eapm_losses: [],
     prefer_random: [],
     techs_after_age: { feudal: [], castle: [], imperial: [] },
@@ -728,6 +732,14 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
         else stats.eapgm_losses[cat].push(meSplit.eapgm[cat]);
       }
     }
+    // Idle TC estilo CaptureAge (segundos; por TC, como lo acumula el juego)
+    const meTcIdle = mePlayer.tcIdle;
+    if (meTcIdle && meTcIdle.idleTcTotal != null) {
+      stats.idle_tc.push(meTcIdle.idleTcTotal);
+      stats.idle_tc_first15.push(meTcIdle.idleTcFirst15);
+      if (winner) stats.idle_tc_wins.push(meTcIdle.idleTcTotal);
+      else stats.idle_tc_losses.push(meTcIdle.idleTcTotal);
+    }
     // ============================================================================
     // BUILD ORDER FIRST-OCCURRENCE TRACKING
     // ============================================================================
@@ -989,6 +1001,12 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
     stats.avg_eapgm_losses[cat] = average(stats.eapgm_losses[cat]);
     stats.avg_eapgm_peak[cat] = average(stats.eapgm_peak[cat]);
   }
+
+  // Idle TC estilo CaptureAge (segundos por TC; formateado como mm:ss en la UI)
+  stats.avg_idle_tc = average(stats.idle_tc);
+  stats.avg_idle_tc_first15 = average(stats.idle_tc_first15);
+  stats.avg_idle_tc_wins = average(stats.idle_tc_wins);
+  stats.avg_idle_tc_losses = average(stats.idle_tc_losses);
 
   const totalMaps = Object.values(stats.map_played).reduce((a, b) => a + b, 0);
   stats.map_played_percent = {};

@@ -93,7 +93,34 @@ timestamp) — este último **no lo usábamos**.
    la pestaña economía, y comparación "tú vs rival" en la pestaña militar.
 6. **`data/i18n.json`**: claves `summary.peak`, `summary.eapgmEco/Military/Total`.
 
-## 5. Límites honestos (nada de humo)
+## 5. Idle TC (implementado)
+
+**Definición RE**: CaptureAge muestra "Idle Town Center Time" leyendo
+`tcActivityRecord[101]` del juego — el tiempo acumulado en que los TCs no
+producen unidades ni investigan (índice 101 = `Idle` del mismo enum de
+actividades de `workerActivity`). Variante `idleTcHoused` = idle TC combinado
+con tiempo bloqueado por población (`housedTime`).
+
+**Réplica** (`computeTcIdle` en `captureage_metrics.js`): reconstrucción desde
+el stream de acciones de Companion:
+- `DE_QUEUE` (object_ids[0] = edificio productor) ocupa el TC por el tiempo de
+  entrenamiento (aldeano = 25 s a velocidad estándar, escalado por `speed`)
+- `RESEARCH` ocupa el TC por la duración de la tech (los avanques de edad se
+  cierran con la `uptimes` exacta)
+- Se fusionan intervalos solapados por TC; el juego acumula idle por TC
+- Salida: `idleTcTotal` (toda la partida) e `idleTcFirst15` (los primeros 15
+  min — CaptureAge lo marca como métrica clave del early-mid game)
+
+Es una aproximación documentada: no conocemos el backlog real de la cola del
+TC, solo los momentos de encolado. En la partida de prueba: idle 15min
+6.5 min (tú) vs 5.8 min (rival).
+
+**Bonus — bug corregido**: `extractEarlyFeatures` buscaba `'feudal_age'` en
+minúscula pero el análisis trae `'FEUDAL_AGE'`, y las `uptimes` venían a nivel
+raíz sin adjuntarse al jugador. Con el fix, `t_feudal`/`t_castle` vuelven a
+funcionar y el clasificador recupera los criterios de Fast Feudal/Castle.
+
+## 6. Límites honestos (nada de humo)
 
 - Nuestro split EAPGM es una **aproximación de la definición del juego**: sin
   los snapshots de `achievementSnapshots` no podemos distinguir actor por

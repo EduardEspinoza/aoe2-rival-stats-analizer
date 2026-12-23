@@ -1241,6 +1241,16 @@ function renderTabEconomy(stats) {
     }
   }
 
+  // Idle TC estilo CaptureAge (reconstruido del stream de acciones)
+  if (stats.avg_idle_tc != null) {
+    html += `<div class="eco-card">
+      <div class="eco-card-title">${t('summary.idleTc')}</div>
+      <div class="eco-card-value">${formatHms(stats.avg_idle_tc)}</div>
+      <div class="eco-card-sub">${stats.avg_idle_tc_first15 != null ? `${t('summary.idleTcFirst15')}: ${formatHms(stats.avg_idle_tc_first15)}` : ''}
+        ${stats.avg_idle_tc_wins != null && stats.avg_idle_tc_losses != null ? ` · ${t('summary.wins')}: ${formatHms(stats.avg_idle_tc_wins)} · ${t('summary.losses')}: ${formatHms(stats.avg_idle_tc_losses)}` : ''}</div>
+    </div>`;
+  }
+
   html += '</div>';
 
   const gaps = stats.economic_gaps || [];

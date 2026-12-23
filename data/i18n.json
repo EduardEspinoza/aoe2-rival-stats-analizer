@@ -293,7 +293,9 @@
       "peak": "Peak",
       "eapgmEco": "EAPGM Eco",
       "eapgmMilitary": "EAPGM Military",
-      "eapgmTotal": "EAPGM Total"
+      "eapgmTotal": "EAPGM Total",
+      "idleTc": "Idle TC",
+      "idleTcFirst15": "Idle 15min"
     },
     "stream": {
       "vsTitle": "MATCHUP",
@@ -619,7 +621,9 @@
       "peak": "Peak",
       "eapgmEco": "EAPGM Eco",
       "eapgmMilitary": "EAPGM Militar",
-      "eapgmTotal": "EAPGM Total"
+      "eapgmTotal": "EAPGM Total",
+      "idleTc": "Idle TC",
+      "idleTcFirst15": "Idle 15min"
     },
     "stream": {
       "vsTitle": "ENFRENTAMIENTO",

@@ -149,9 +149,109 @@ export function computeEapgmSplit(actions, playerNumber, durationSec) {
 }
 
 /**
- * Agrega el split en un registro de partida (gameRecord de parseGameJson).
- * Devuelve null si el análisis no trae actions.
+ * Idle TC estilo CaptureAge.
+ *
+ * Definición RE: CaptureAge lee `tcActivityRecord[101]` del juego — el tiempo
+ * acumulado en que los Town Centers no están produciendo unidades ni
+ * investigando. El juego lo acumula por TC; aquí lo reconstruimos desde el
+ * stream de acciones del análisis de Companion:
+ *   - `DE_QUEUE` (object_ids[0] = edificio productor) abre ocupación del TC
+ *     durante el tiempo de entrenamiento de las unidades encoladas.
+ *   - `RESEARCH` (object_ids[0] = edificio) ocupa el TC durante la investigación.
+ *   - Los avanques de edad se cierran con la `uptimes` exacta del análisis.
+ * Es una aproximación documentada: no conocemos el backlog real de la cola,
+ * solo los momentos en que el jugador encoló.
  */
+const VILLAGER_TRAIN = 25; // segundos a velocidad estándar
+const DEFAULT_TECH_TRAIN = 30;
+const TECH_TRAIN = {
+  'loom': 25,
+  'wheelbarrow': 15,
+  'hand cart': 20,
+  'town watch': 25,
+  'town patrol': 25,
+  'feudal age': 60,
+  'castle age': 60,
+  'imperial age': 90,
+};
+
+export function computeTcIdle(playerActions, durationSec, uptimes, speedMult = 1) {
+  if (!Array.isArray(playerActions) || !durationSec || durationSec <= 0) return null;
+
+  // TCs conocidos + cualquier edificio que produzca aldeanos
+  const tcIds = new Set();
+  const events = []; // {tcId, t, dur, isAgeTech, techName}
+  for (const a of playerActions) {
+    if (a.type === 'DE_QUEUE') {
+      const buildingId = a.payload?.object_ids?.[0];
+      if (buildingId == null) continue;
+      const unit = normalizeName(a.payload.unit);
+      const amount = Math.max(1, a.payload.amount || 1);
+      const isVillager = unit === 'villager';
+      if (isVillager) tcIds.add(buildingId);
+      if (!tcIds.has(buildingId)) continue; // solo ocupación de TCs conocidos
+      const t = parseActionSec(a.timestamp);
+      if (t == null) continue;
+      events.push({ tcId: buildingId, t, dur: (isVillager ? VILLAGER_TRAIN : DEFAULT_TECH_TRAIN) * amount / speedMult });
+    } else if (a.type === 'RESEARCH') {
+      const buildingId = a.payload?.object_ids?.[0];
+      if (buildingId == null || !tcIds.has(buildingId)) continue;
+      const tech = normalizeName(a.payload.technology);
+      const t = parseActionSec(a.timestamp);
+      if (t == null) continue;
+      // Los avanques de edad se cierran con la uptimes exacta del análisis
+      const uptimeSec = (uptimes || []).find(u => normalizeName(u.age) === tech)
+        ? parseActionSec((uptimes.find(u => normalizeName(u.age) === tech)).timestamp)
+        : null;
+      const dur = uptimeSec != null ? Math.max(0, uptimeSec - t) : (TECH_TRAIN[tech] ?? DEFAULT_TECH_TRAIN) / speedMult;
+      events.push({ tcId: buildingId, t, dur });
+    }
+  }
+  if (!tcIds.size) return null;
+
+  // Intervalos ocupados por TC (clusters con solapamiento fusionados)
+  const byTc = new Map();
+  for (const e of events) {
+    if (!byTc.has(e.tcId)) byTc.set(e.tcId, []);
+    byTc.get(e.tcId).push(e);
+  }
+  let idleTotal = 0, idleFirst15 = 0;
+  const first15End = Math.min(durationSec, 900);
+  for (const [, evs] of byTc) {
+    evs.sort((a, b) => a.t - b.t);
+    let curStart = null, curEnd = null;
+    const intervals = [];
+    for (const e of evs) {
+      const end = e.t + e.dur;
+      if (curStart === null) { curStart = e.t; curEnd = end; continue; }
+      if (e.t > curEnd) { intervals.push([curStart, curEnd]); curStart = e.t; curEnd = end; }
+      else if (end > curEnd) curEnd = end;
+    }
+    if (curStart !== null) intervals.push([curStart, curEnd]);
+    let busyTotal = 0, busyFirst15 = 0;
+    for (const [s, e] of intervals) {
+      busyTotal += Math.max(0, Math.min(e, durationSec) - s);
+      busyFirst15 += Math.max(0, Math.min(e, first15End) - Math.min(s, first15End));
+    }
+    // El juego acumula idle por TC: cada TC aporta su propio tiempo ocioso
+    idleTotal += Math.max(0, durationSec - busyTotal);
+    idleFirst15 += Math.max(0, first15End - busyFirst15);
+  }
+  return {
+    tcs: byTc.size,
+    idleTcTotal: Math.round(idleTotal),
+    idleTcFirst15: Math.round(idleFirst15),
+  };
+}
+
+/** Multiplicador de velocidad del juego ("Fast" DE = 1.7x). */
+function speedMultiplier(speed) {
+  const s = normalizeName(speed);
+  if (s.includes('fast') || /1[.,]7/.test(s)) return 1.7;
+  const num = parseFloat(s);
+  return Number.isFinite(num) && num > 1 ? num : 1;
+}
+
 export function attachEapgmSplit(gameRecord, analysisData) {
   const actions = Array.isArray(analysisData?.actions) ? analysisData.actions : null;
   if (!actions) return null;
@@ -159,10 +259,13 @@ export function attachEapgmSplit(gameRecord, analysisData) {
     ? (parseActionSec(analysisData.duration) ?? null)
     : null;
   if (durationSec == null) return null;
+  const speedMult = speedMultiplier(analysisData.speed);
   for (const side of ['player', 'opponent']) {
     const p = gameRecord[side];
     if (p && p.number != null) {
       p.eapgmSplit = computeEapgmSplit(actions, p.number, durationSec);
+      // Idle TC estilo CaptureAge (tcActivityRecord[101] reconstruido)
+      p.tcIdle = computeTcIdle(actions.filter(a => a.player === p.number), durationSec, analysisData.uptimes, speedMult);
       // Stream de acciones propio del jugador (para features del clasificador)
       p.actions = actions.filter(a => a.player === p.number);
     }
