@@ -57,6 +57,10 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
     opp_age_times: { feudal: [], castle: [], imperial: [] },
     eapm: [],
     eapm_wins: [],
+    eapgm: { eco: [], military: [], total: [] },
+    eapgm_wins: { eco: [], military: [], total: [] },
+    eapgm_losses: { eco: [], military: [], total: [] },
+    eapgm_peak: { eco: [], military: [], total: [] },
     eapm_losses: [],
     prefer_random: [],
     techs_after_age: { feudal: [], castle: [], imperial: [] },
@@ -714,6 +718,16 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
       if (winner) stats.eapm_wins.push(meEapm);
       else stats.eapm_losses.push(meEapm);
     }
+    // Split EAPGM estilo CaptureAge (eco/militar/total + peak por minuto)
+    const meSplit = mePlayer.eapgmSplit;
+    if (meSplit) {
+      for (const cat of ['eco', 'military', 'total']) {
+        stats.eapgm[cat].push(meSplit.eapgm[cat]);
+        stats.eapgm_peak[cat].push(meSplit.peak[cat]);
+        if (winner) stats.eapgm_wins[cat].push(meSplit.eapgm[cat]);
+        else stats.eapgm_losses[cat].push(meSplit.eapgm[cat]);
+      }
+    }
     // ============================================================================
     // BUILD ORDER FIRST-OCCURRENCE TRACKING
     // ============================================================================
@@ -963,6 +977,18 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
   stats.avg_eapm = average(stats.eapm);
   stats.avg_eapm_wins = average(stats.eapm_wins);
   stats.avg_eapm_losses = average(stats.eapm_losses);
+
+  // Averages del split EAPGM (eco/militar/total) + peaks — definiciones CaptureAge
+  stats.avg_eapgm = {};
+  stats.avg_eapgm_wins = {};
+  stats.avg_eapgm_losses = {};
+  stats.avg_eapgm_peak = {};
+  for (const cat of ['eco', 'military', 'total']) {
+    stats.avg_eapgm[cat] = average(stats.eapgm[cat]);
+    stats.avg_eapgm_wins[cat] = average(stats.eapgm_wins[cat]);
+    stats.avg_eapgm_losses[cat] = average(stats.eapgm_losses[cat]);
+    stats.avg_eapgm_peak[cat] = average(stats.eapgm_peak[cat]);
+  }
 
   const totalMaps = Object.values(stats.map_played).reduce((a, b) => a + b, 0);
   stats.map_played_percent = {};

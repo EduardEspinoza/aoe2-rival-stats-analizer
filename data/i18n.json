@@ -289,7 +289,11 @@
       "vsRivalOpening": "His openings vs the rival's opening",
       "predictable": "Predictable",
       "adaptable": "Adaptable",
-      "noLossPattern": "No clear loss pattern in the current sample"
+      "noLossPattern": "No clear loss pattern in the current sample",
+      "peak": "Peak",
+      "eapgmEco": "EAPGM Eco",
+      "eapgmMilitary": "EAPGM Military",
+      "eapgmTotal": "EAPGM Total"
     },
     "stream": {
       "vsTitle": "MATCHUP",
@@ -611,7 +615,11 @@
       "vsRivalOpening": "Sus aperturas vs la apertura del rival",
       "predictable": "Predecible",
       "adaptable": "Adaptable",
-      "noLossPattern": "Sin patrón de derrotas claro en la muestra actual"
+      "noLossPattern": "Sin patrón de derrotas claro en la muestra actual",
+      "peak": "Peak",
+      "eapgmEco": "EAPGM Eco",
+      "eapgmMilitary": "EAPGM Militar",
+      "eapgmTotal": "EAPGM Total"
     },
     "stream": {
       "vsTitle": "ENFRENTAMIENTO",

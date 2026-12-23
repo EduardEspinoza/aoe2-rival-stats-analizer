@@ -1219,6 +1219,28 @@ function renderTabEconomy(stats) {
     </div>`;
   }
 
+  // Split EAPGM estilo CaptureAge: eco / militar / total + peak por minuto
+  if (stats.avg_eapgm && stats.avg_eapgm.total != null) {
+    const eapgmRows = [
+      ['summary.eapgmEco', 'eco'],
+      ['summary.eapgmMilitary', 'military'],
+      ['summary.eapgmTotal', 'total'],
+    ];
+    for (const [key, cat] of eapgmRows) {
+      const v = stats.avg_eapgm[cat];
+      if (v == null) continue;
+      const peak = stats.avg_eapgm_peak?.[cat];
+      const wins = stats.avg_eapgm_wins?.[cat];
+      const losses = stats.avg_eapgm_losses?.[cat];
+      html += `<div class="eco-card">
+        <div class="eco-card-title">${t(key)}</div>
+        <div class="eco-card-value">${Math.round(v)}</div>
+        <div class="eco-card-sub">${peak != null ? `${t('summary.peak')}: ${peak}` : ''}
+          ${wins != null && losses != null ? ` · ${t('summary.wins')}: ${Math.round(wins)} · ${t('summary.losses')}: ${Math.round(losses)}` : ''}</div>
+      </div>`;
+    }
+  }
+
   html += '</div>';
 
   const gaps = stats.economic_gaps || [];
@@ -1802,10 +1824,18 @@ function renderLiveDetailedMetrics(playerStats, rivalStats) {
 
   const pUnits = Object.values(playerStats.unit_categories || {}).reduce((s, c) => s + (c.count || 0), 0);
   const rUnits = Object.values(rivalStats.unit_categories || {}).reduce((s, c) => s + (c.count || 0), 0);
+  const eapgmRow = (label, cat) => {
+    const pv = playerStats.avg_eapgm?.[cat];
+    const rv = rivalStats.avg_eapgm?.[cat];
+    if (pv == null && rv == null) return '';
+    return `<div class="tab-stat-item"><div class="tab-stat-label">${label}</div><div class="tab-stat-value">${pv != null ? Math.round(pv) : '—'} vs ${rv != null ? Math.round(rv) : '—'}</div></div>`;
+  };
   html += `<div class="tab-panel" data-panel="live-military">
     <div class="tab-stat-grid">
       <div class="tab-stat-item"><div class="tab-stat-label">Player EAPM</div><div class="tab-stat-value">${playerStats.avg_eapm || '—'}</div></div>
       <div class="tab-stat-item"><div class="tab-stat-label">Rival EAPM</div><div class="tab-stat-value">${rivalStats.avg_eapm || '—'}</div></div>
+      ${eapgmRow('EAPGM Eco (tú vs rival)', 'eco')}
+      ${eapgmRow('EAPGM Military (tú vs rival)', 'military')}
       <div class="tab-stat-item"><div class="tab-stat-label">Player Units</div><div class="tab-stat-value">${pUnits}</div></div>
       <div class="tab-stat-item"><div class="tab-stat-label">Rival Units</div><div class="tab-stat-value">${rUnits}</div></div>
     </div>

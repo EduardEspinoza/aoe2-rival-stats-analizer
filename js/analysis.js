@@ -2,6 +2,7 @@ import {
   CIV_CANONICAL_NAMES, MILITARY_UNITS,
   parseTimestamp, formatHms, average, median, percentile, techDisplayName,
 } from './utils.js';
+import { attachEapgmSplit, classifyAction as classifyActionType } from './captureage_metrics.js';
 
 export function parseGameJson(analysisData, playerId) {
   const playersData = analysisData.players || [];
@@ -85,6 +86,10 @@ export function parseGameJson(analysisData, playerId) {
   if (!gameRecord.opponent && playersData.length > 1) {
     gameRecord.opponent = playersData[1];
   }
+
+  // Métricas estilo CaptureAge (EAPGM eco/militar/total + peak) si el análisis
+  // incluye el stream de acciones. Silencioso si no está disponible.
+  attachEapgmSplit(gameRecord, analysisData);
 
   return gameRecord;
 }
@@ -185,6 +190,37 @@ export function extractEarlyFeatures(playerData) {
 
   features.archers_per_villager_early = features.archers_by_early / Math.max(1, features.villagers_by_feudal);
   features.military_per_villager_early = features.total_military_by_early / Math.max(1, features.villagers_by_feudal);
+
+  // Features del stream de acciones (estilo CaptureAge). Disponibles solo si el
+  // análisis trae actions; el resto del clasificador no depende de ellos.
+  const actions = playerData.actions || [];
+  features.eapgm_eco = playerData.eapgmSplit?.eapgm?.eco ?? null;
+  features.eapgm_military = playerData.eapgmSplit?.eapgm?.military ?? null;
+  features.eapgm_total = playerData.eapgmSplit?.eapgm?.total ?? null;
+  if (actions.length) {
+    const feudalStart = features.t_feudal ?? 600;
+    const feudalEnd = features.t_castle ?? (feudalStart + 600);
+    let feMil = 0, feTotal = 0;
+    let firstMilitaryProd = null;
+    for (const a of actions) {
+      const sec = parseTimestamp(a.timestamp);
+      if (sec == null) continue;
+      const cat = classifyActionType(a);
+      if (cat === null) continue;
+      if (a.type === 'DE_QUEUE' && cat === 'military' && firstMilitaryProd === null) {
+        firstMilitaryProd = sec;
+      }
+      if (sec >= feudalStart && sec < feudalEnd) {
+        feTotal++;
+        if (cat === 'military') feMil++;
+      }
+    }
+    features.military_command_share_feudal = feTotal > 0 ? feMil / feTotal : null;
+    features.first_military_production = firstMilitaryProd;
+  } else {
+    features.military_command_share_feudal = null;
+    features.first_military_production = null;
+  }
 
   return features;
 }
@@ -302,6 +338,17 @@ export function classifyOpening(features, baselines) {
   if (features.total_military_by_early >= aggressiveThreshold) {
     ffaScore += 0.4;
     ffaCriteria.push(['High Military', '> Baseline + IQR', '+0.4', features.total_military_by_early]);
+  }
+  // Señal estilo CaptureAge: proporción de comandos militares durante el Feudal.
+  // Un jugador con alta carga militar en feudal está haciendo presión, aunque el
+  // conteo de unidades de producción aún no lo refleje.
+  if (features.military_command_share_feudal != null && features.military_command_share_feudal >= 0.35) {
+    ffaScore += 0.2;
+    ffaCriteria.push(['Military Command Share (Feudal)', '>= 0.35', '+0.2', Math.round(features.military_command_share_feudal * 100) / 100]);
+  }
+  if (features.first_military_production != null && features.first_military_production <= 900) {
+    ffaScore += 0.1;
+    ffaCriteria.push(['Early Military Production', '<= 900s', '+0.1', formatHms(features.first_military_production)]);
   }
   // Only classify as generic fast-feudal-pressure when no more specific opening was found.
   // This avoids overlapping a scout rush or archer rush with this catch-all bucket.
