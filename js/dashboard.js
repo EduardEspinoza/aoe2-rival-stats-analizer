@@ -1243,10 +1243,13 @@ function renderTabEconomy(stats) {
 
   // Idle TC estilo CaptureAge (reconstruido del stream de acciones)
   if (stats.avg_idle_tc != null) {
+    const tcsInfo = stats.avg_tcs_count != null
+      ? ` · ${t('summary.tcsPerGame')}: ${stats.avg_tcs_count >= 1 && Number.isInteger(stats.avg_tcs_count) ? stats.avg_tcs_count : stats.avg_tcs_count.toFixed(1)}`
+      : '';
     html += `<div class="eco-card">
-      <div class="eco-card-title">${t('summary.idleTc')}</div>
+      <div class="eco-card-title">${t('summary.idleTc')}${stats.avg_tcs_count === 1 ? '' : ` (${t('summary.perTc')})`}</div>
       <div class="eco-card-value">${formatHms(stats.avg_idle_tc)}</div>
-      <div class="eco-card-sub">${stats.avg_idle_tc_first15 != null ? `${t('summary.idleTcFirst15')}: ${formatHms(stats.avg_idle_tc_first15)}` : ''}
+      <div class="eco-card-sub">${stats.avg_idle_tc_first15 != null ? `${t('summary.idleTcFirst15')}: ${formatHms(stats.avg_idle_tc_first15)}` : ''}${tcsInfo}
         ${stats.avg_idle_tc_wins != null && stats.avg_idle_tc_losses != null ? ` · ${t('summary.wins')}: ${formatHms(stats.avg_idle_tc_wins)} · ${t('summary.losses')}: ${formatHms(stats.avg_idle_tc_losses)}` : ''}</div>
     </div>`;
   }

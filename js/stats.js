@@ -65,6 +65,7 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
     idle_tc_first15: [],
     idle_tc_wins: [],
     idle_tc_losses: [],
+    tcs_count: [],
     eapm_losses: [],
     prefer_random: [],
     techs_after_age: { feudal: [], castle: [], imperial: [] },
@@ -737,6 +738,7 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
     if (meTcIdle && meTcIdle.idleTcTotal != null) {
       stats.idle_tc.push(meTcIdle.idleTcTotal);
       stats.idle_tc_first15.push(meTcIdle.idleTcFirst15);
+      if (meTcIdle.tcs != null) stats.tcs_count.push(meTcIdle.tcs);
       if (winner) stats.idle_tc_wins.push(meTcIdle.idleTcTotal);
       else stats.idle_tc_losses.push(meTcIdle.idleTcTotal);
     }
@@ -1007,6 +1009,7 @@ export async function analyzeMatches(matches, playerId, playedCiv, opponentCivFi
   stats.avg_idle_tc_first15 = average(stats.idle_tc_first15);
   stats.avg_idle_tc_wins = average(stats.idle_tc_wins);
   stats.avg_idle_tc_losses = average(stats.idle_tc_losses);
+  stats.avg_tcs_count = average(stats.tcs_count);
 
   const totalMaps = Object.values(stats.map_played).reduce((a, b) => a + b, 0);
   stats.map_played_percent = {};

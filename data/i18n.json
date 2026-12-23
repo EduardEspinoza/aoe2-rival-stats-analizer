@@ -295,7 +295,9 @@
       "eapgmMilitary": "EAPGM Military",
       "eapgmTotal": "EAPGM Total",
       "idleTc": "Idle TC",
-      "idleTcFirst15": "Idle 15min"
+      "idleTcFirst15": "Idle 15min",
+      "tcsPerGame": "TCs/game",
+      "perTc": "per TC"
     },
     "stream": {
       "vsTitle": "MATCHUP",
@@ -623,7 +625,9 @@
       "eapgmMilitary": "EAPGM Militar",
       "eapgmTotal": "EAPGM Total",
       "idleTc": "Idle TC",
-      "idleTcFirst15": "Idle 15min"
+      "idleTcFirst15": "Idle 15min",
+      "tcsPerGame": "TCs/partida",
+      "perTc": "por TC"
     },
     "stream": {
       "vsTitle": "ENFRENTAMIENTO",
