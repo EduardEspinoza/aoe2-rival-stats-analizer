@@ -8,13 +8,17 @@ Funciona 100% en tu navegador. Sin backend, sin instalar nada.
 
 ## ¿Qué hace?
 
-### 1. Dashboard — resumen de cualquier jugador
-Abre `index.html?player_id=PROFILE_ID` y obtén, en una sola pantalla:
+### 1. Dashboard — dos caras: Overview y análisis técnico
+Abre `index.html?player_id=PROFILE_ID` y elige entre dos vistas (se recuerda en la URL con `?view=detail`):
 
-- **Resumen de scouting**: winrate, apertura principal, composición de ejército, ritmo (tiempos de edad) y "qué esperar" con datos reales + tamaño de muestra.
-- **Breakpoints**: si tus timings Feudal/Castle/Imperial ganan o pierden más.
-- **Cómo pierde**: duración de derrotas vs victorias y contra qué apertura cae.
-- Pestañas de detalle: aperturas, unidades, economía, techs, matchups, historial.
+- **Overview (resumen de scouting en ~10 s)**:
+  - Tira superior: winrate, apertura principal y estabilidad, composición del ejército, tiempos de edad, EAPM (victorias vs derrotas) y % de civ aleatoria.
+  - Paneles de patrones: aperturas con WR y muestra, ejército (categorías + unidades más producidas), ritmo (tus tiempos vs los del rival + breakpoints donde ganar cambia) y economía (2º/3º TC, Carretilla, Carro de mano).
+  - **Firma victorias–derrotas**: qué cambia entre ganar y perder (duración, aldeanos/militares al llegar a Castle, EAPM, presión temprana, tiempos de edad).
+  - **Cómo atacarlo**: debilidades accionables solo si tienen muestra suficiente (apertura rival, unidad débil, timing lento, civ).
+- **Análisis técnico** (pestañas): aperturas (incluye matrices apertura × mapa y apertura × apertura del rival), unidades (incluye unidades por edad), economía (incluye build order: primeros edificios y tecnologías en victorias/derrotas/rival), techs, **Curvas** (EAPM, recursos y objetos minuto a minuto: victorias vs derrotas vs rival), **Patrones** (breakpoints, tramos de tiempo a Feudal, orden de avance vs rival, consistencia de tiempos, factores determinantes con tamaño de efecto) y resultados por apertura del rival / dependencia de civ, matchups e historial.
+
+Todo se calcula desde las partidas reales y **oculta lo que tiene poca muestra** (cada métrica muestra sus partidas `g`).
 
 ### 2. Overlay de stream (`overlay.html`)
 Pensado como **Browser Source de OBS** durante tus partidas:

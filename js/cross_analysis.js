@@ -360,6 +360,9 @@ function buildDeterminantFeatures(stats) {
       const meta = cross[i] || {};
       const val = f[key];
       if (val == null || Number.isNaN(val)) continue;
+      // "Never built" is encoded with MAX_SAFE_INTEGER in analysis.js: skip it
+      // so timing features only average games where the building exists.
+      if (typeof val === 'number' && val >= 1e9) continue;
       if (meta.won) wins.push(val); else losses.push(val);
     }
     if (wins.length < 3 || losses.length < 3) continue;

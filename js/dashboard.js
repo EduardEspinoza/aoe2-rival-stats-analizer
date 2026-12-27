@@ -9,6 +9,16 @@ import {
 import { resolveCivNumber, sleep, formatHms, techDisplayName, escapeHtml } from './utils.js';
 import { initWebSocket } from './websocket.js';
 import { initI18n, t, formatOpeningName, getLanguage, setLanguage, unitDisplayName } from './i18n.js';
+import {
+  renderOverviewSection,
+  renderOpeningMatrices,
+  renderUnitsByAge,
+  renderBuildOrderTable,
+  renderOppOpeningsTable,
+  renderCivDependency,
+  renderTabCurves,
+  renderTabPatterns,
+} from './dashboard_views.js';
 
 const DEFAULT_PLAYER_ID = '8621659';
 const PER_PAGE = 10;
@@ -41,6 +51,7 @@ function readControls() {
     leaderboard: params.get('leaderboard') || '',
     dateFrom: params.get('date_from') || '',
     dateTo: params.get('date_to') || '',
+    view: params.get('view') || 'overview',
   };
 }
 
@@ -597,10 +608,14 @@ function updateHeader(stats) {
 // ============================================================================
 
 function renderHistoricalAnalysisHTML(stats, compressed) {
-  let html = '';
-  html += renderSummarySection(stats);
-  html += renderDataSection(stats);
-  return html;
+  const view = readControls().view === 'detail' ? 'detail' : 'overview';
+  return `
+  <div class="face-switch" role="tablist">
+    <button class="face-btn${view === 'overview' ? ' active' : ''}" data-face="overview" role="tab">${t('ov.title')}</button>
+    <button class="face-btn${view === 'detail' ? ' active' : ''}" data-face="detail" role="tab">${t('dt.face')}</button>
+  </div>
+  <div class="face${view === 'overview' ? ' active' : ''}" data-face-panel="overview">${renderOverviewSection(stats)}</div>
+  <div class="face${view === 'detail' ? ' active' : ''}" data-face-panel="detail">${renderDataSection(stats)}</div>`;
 }
 
 function wrClass(wr) {
@@ -999,6 +1014,8 @@ function renderDataSection(stats) {
     { id: 'units', label: t('summary.tabUnits'), render: () => renderTabUnits(stats) },
     { id: 'economy', label: t('summary.tabEconomy'), render: () => renderTabEconomy(stats) },
     { id: 'techs', label: t('summary.tabTechs'), render: () => renderTabTechs(stats) },
+    { id: 'curves', label: t('dt.curves'), render: () => renderTabCurves(stats) },
+    { id: 'patterns', label: t('dt.patterns'), render: () => renderTabPatterns(stats) },
     { id: 'matchups', label: 'Matchups', render: () => renderTabMatchups(stats) },
     { id: 'history', label: t('summary.tabHistory'), render: () => renderTabHistory(stats) },
   ];
@@ -1013,13 +1030,28 @@ function renderDataSection(stats) {
 
   return `
   <section class="data-section">
-    <h2 class="sum-title">${t('summary.dataTitle')}</h2>
     <div class="dtab-nav">${nav}</div>
     ${panels}
   </section>`;
 }
 
 function setupDataTabs(container) {
+  // Two faces: overview (scouting) / technical detail
+  container.querySelectorAll('.face-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const face = btn.dataset.face;
+      container.querySelectorAll('.face-btn').forEach(b => b.classList.toggle('active', b === btn));
+      container.querySelectorAll('.face').forEach(p => p.classList.toggle('active', p.dataset.facePanel === face));
+      // keep the chosen face in the URL so a refresh stays where the user was
+      try {
+        const url = new URL(window.location.href);
+        if (face === 'detail') url.searchParams.set('view', 'detail');
+        else url.searchParams.delete('view');
+        window.history.replaceState({}, '', url.toString());
+      } catch (e) { /* non-critical */ }
+    });
+  });
+
   container.querySelectorAll('.dtab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const id = btn.dataset.dtab;
@@ -1130,7 +1162,8 @@ function renderTabOpenings(stats) {
     </div>
     ${rows}
     ${mapChips ? `<div class="tab-subtitle">Por mapa</div><div class="chip-row">${mapChips}</div>` : ''}
-    ${vsChips ? `<div class="tab-subtitle">${t('summary.vsRivalOpening')}</div><div class="chip-row">${vsChips}</div>` : ''}`;
+    ${vsChips ? `<div class="tab-subtitle">${t('summary.vsRivalOpening')}</div><div class="chip-row">${vsChips}</div>` : ''}
+    ${renderOpeningMatrices(stats)}`;
 }
 
 // --- Tab: Units ---
@@ -1172,6 +1205,7 @@ function renderTabUnits(stats) {
     ).join('');
     html += `<div class="tab-subtitle">${t('summary.upgrades')}</div><div class="chip-row">${chips}</div>`;
   }
+  html += renderUnitsByAge(stats);
 
   return html || `<div class="empty-tab">${t('app.noData')}</div>`;
 }
@@ -1292,6 +1326,7 @@ function renderTabEconomy(stats) {
     }
     html += `<div class="tab-subtitle">${t('summary.market')}</div>${marketHtml}`;
   }
+  html += renderBuildOrderTable(stats);
 
   return html;
 }
@@ -1414,6 +1449,8 @@ function renderTabMatchups(stats) {
       <div class="trow trow-head"><span class="trow-name">${t('summary.map')}</span><span class="trow-track-spacer"></span><span class="trow-num">Games</span><span class="trow-wr">WR</span></div>
       ${rows}`;
   }
+  html += renderOppOpeningsTable(stats);
+  html += renderCivDependency(stats);
 
   return html || `<div class="empty-tab">${t('app.noData')}</div>`;
 }
