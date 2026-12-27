@@ -26,6 +26,7 @@ Todo se calcula desde las partidas reales y **oculta lo que tiene poca muestra**
 Pensado como **Browser Source de OBS** durante tus partidas:
 
 - Tarjetas cortas y legibles que van apareciendo **durante los primeros 5 minutos** (1 cada 30s): winrate inicial, apertura esperada de tu rival, su ritmo, su civ, dónde falla, su unidad peligrosa, cómo pierde.
+- Métricas CaptureAge en las tarjetas: **APM efectiva** con reparto eco/militar y pico (marcado como estimado si aplica), **TC inactivo** de ambos jugadores (con comparación victorias/derrotas y aviso de aproximado) y **punto de quiebre de tiempos** del rival (a partir de qué tiempo de Castle su WR se desploma).
 - **Tus tarjetas salen a la izquierda** de la pantalla; **las del rival a la derecha**, pegadas al borde, con el nombre de cada jugador.
 
 ### 3. Banner permanente (`banner.html`)

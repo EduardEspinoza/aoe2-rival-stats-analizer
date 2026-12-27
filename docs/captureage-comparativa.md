@@ -93,7 +93,12 @@ timestamp) — este último **no lo usábamos**.
    con peak y V/D) en la pestaña economía, comparación "tú vs rival" en la pestaña
    militar, y paneles **APM por tipo (EAPGM)** + **TC inactivo** en la cara Overview
    (más la curva EAPM del rival en Curvas y filas propias en la firma victorias–derrotas).
-6. **`data/i18n.json`**: claves `summary.peak`, `summary.eapgmEco/Military/Total`.
+6. **`js/stream_cards.js` (overlay)**: las tarjetas de APM muestran el reparto
+   eco/militar y el pico (con aviso de estimado); se añaden tarjetas de **TC
+   inactivo** (rival y tú, con V/D y aproximado) y de **punto de quiebre de
+   tiempos** del rival.
+7. **`data/i18n.json`**: claves `summary.peak`, `summary.eapgmEco/Military/Total`
+   y claves `stream.*` para las nuevas tarjetas.
 
 ## 5. Idle TC (implementado)
 

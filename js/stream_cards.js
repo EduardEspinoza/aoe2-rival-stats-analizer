@@ -116,7 +116,56 @@ function pickApm(stats) {
     data.wins = Math.round(stats.avg_eapm_wins);
     data.losses = Math.round(stats.avg_eapm_losses);
   }
+  // CaptureAge-style split: eco vs military commands + peak per minute
+  const eg = stats.avg_eapgm || {};
+  if (eg.eco != null && eg.military != null) {
+    data.eco = Math.round(eg.eco);
+    data.military = Math.round(eg.military);
+    if (stats.avg_eapgm_peak?.total != null) data.peak = Math.round(stats.avg_eapgm_peak.total);
+    data.estimated = stats.eapgm_estimated === true;
+  }
   return data;
+}
+
+function apmBody(d) {
+  return (d.eco != null && d.military != null)
+    ? t('stream.apmBodySplit', { apm: d.apm, eco: d.eco, mil: d.military })
+    : t('stream.apmBody', { apm: d.apm });
+}
+
+function apmSub(d) {
+  const parts = [];
+  if (d.wins != null && d.losses != null) parts.push(t('stream.apmSub', { w: d.wins, l: d.losses }));
+  if (d.peak != null) parts.push(t('stream.apmPeak', { peak: d.peak }));
+  if (d.estimated) parts.push(t('stream.apmEstimated'));
+  return parts.length ? parts.join(' · ') : null;
+}
+
+// CaptureAge-style Idle TC: time with no town center producing
+function pickIdleTc(stats) {
+  const idle = stats?.avg_idle_tc;
+  if (idle == null) return null;
+  const sample = Array.isArray(stats.idle_tc) ? stats.idle_tc.length : (stats.analyzed || 0);
+  if (sample < 3) return null;
+  const src = stats.idle_tc_source;
+  return {
+    idle: formatHms(idle),
+    wins: stats.avg_idle_tc_wins != null ? formatHms(stats.avg_idle_tc_wins) : null,
+    losses: stats.avg_idle_tc_losses != null ? formatHms(stats.avg_idle_tc_losses) : null,
+    first15: stats.avg_idle_tc_first15 != null ? formatHms(stats.avg_idle_tc_first15) : null,
+    approx: src === 'events' || src === 'mixed',
+    games: sample,
+  };
+}
+
+// Timing breakpoint: the age-up threshold where the player's win rate flips
+function pickBreakpoint(stats) {
+  const bps = stats?.cross_analysis?.breakpoints || {};
+  const entries = Object.values(bps).filter(b => b && b.gap >= 15 && b.nFast >= 3 && b.nSlow >= 3);
+  if (!entries.length) return null;
+  const pref = { castle: 2, feudal: 1, imperial: 0 };
+  entries.sort((a, b) => (b.gap - a.gap) || ((pref[b.age] || 0) - (pref[a.age] || 0)));
+  return entries[0];
 }
 
 // Card label = the player's actual username (dynamic), with static fallback
@@ -205,8 +254,8 @@ function buildCardPlan(left, right, stepMs, totalMs) {
     push(stepMs * 4.4, 'you', 'info', {
       title: t('stream.apmTitle'),
       label: sideLabel(left, 'stream.sideYou'),
-      body: t('stream.apmBody', { apm: myApm.apm }),
-      sub: myApm.wins != null ? t('stream.apmSub', { w: myApm.wins, l: myApm.losses }) : null,
+      body: apmBody(myApm),
+      sub: apmSub(myApm),
     });
   }
 
@@ -240,8 +289,8 @@ function buildCardPlan(left, right, stepMs, totalMs) {
     push(stepMs * 5.4, 'rival', 'info', {
       title: t('stream.apmTitle'),
       label: sideLabel(right, 'stream.sideRival'),
-      body: t('stream.apmBody', { apm: rivalApm.apm }),
-      sub: rivalApm.wins != null ? t('stream.apmSub', { w: rivalApm.wins, l: rivalApm.losses }) : null,
+      body: apmBody(rivalApm),
+      sub: apmSub(rivalApm),
     });
   }
 
@@ -258,6 +307,22 @@ function buildCardPlan(left, right, stepMs, totalMs) {
       }),
     });
   }
+
+  // 7.5 195s — Rival's idle TC (time with no TC producing)
+  const pushIdleTc = (data, side, at) => {
+    if (!data) return;
+    const parts = [];
+    if (data.wins && data.losses) parts.push(t('stream.idleSub', { w: data.wins, l: data.losses }));
+    else if (data.first15) parts.push(t('stream.idleSub15', { t15: data.first15 }));
+    if (data.approx) parts.push(t('stream.idleApprox'));
+    push(at, side, side === 'you' ? 'info' : 'danger', {
+      title: t('stream.idleTitle'),
+      label: sideLabel(side === 'you' ? left : right, side === 'you' ? 'stream.sideYou' : 'stream.sideRival'),
+      body: t('stream.idleBody', { idle: data.idle }),
+      sub: parts.join(' · '),
+    });
+  };
+  pushIdleTc(pickIdleTc(right), 'rival', stepMs * 6.5);
 
   // 8. 210s — Rival's key (dangerous) unit
   const rivalUnit = pickStrongUnit(right);
@@ -309,6 +374,9 @@ function buildCardPlan(left, right, stepMs, totalMs) {
     });
   }
 
+  // 9.5 255s — Your idle TC
+  pushIdleTc(pickIdleTc(left), 'you', stepMs * 8.5);
+
   // 10. 270s — How the rival loses (game duration pattern)
   const rivalDur = pickDurationPattern(right);
   if (rivalDur) {
@@ -320,14 +388,33 @@ function buildCardPlan(left, right, stepMs, totalMs) {
     });
   }
 
-  // 11. 290s — Rival's economy style (2nd TC / boom)
+  // 11. 285s — Rival's economy style (2nd TC / boom)
   const rivalBoom = pickBoomStat(right);
   if (rivalBoom) {
-    push(stepMs * 9.7, 'rival', 'info', {
+    push(stepMs * 9.5, 'rival', 'info', {
       title: t('stream.boomTitle'),
       label: sideLabel(right, 'stream.sideRival'),
       body: t('stream.boomBody', { tc2: rivalBoom.tc2 }),
       sub: t('stream.boomSub', { pct: rivalBoom.pct }),
+    });
+  }
+
+  // 12. 300s — Rival's timing breakpoint (where his win rate flips)
+  const rivalBp = pickBreakpoint(right);
+  if (rivalBp) {
+    push(stepMs * 10, 'rival', 'danger', {
+      title: t('stream.breakTitle'),
+      label: sideLabel(right, 'stream.sideRival'),
+      body: t('stream.breakBody', {
+        age: t('ov.' + rivalBp.age),
+        time: rivalBp.thresholdHms,
+        fast: rivalBp.fastWR,
+      }),
+      sub: t('stream.breakSub', {
+        slow: rivalBp.slowWR,
+        nf: rivalBp.nFast,
+        ns: rivalBp.nSlow,
+      }),
     });
   }
 
@@ -511,6 +598,16 @@ export function buildDemoStats() {
       avg_eapm: opts.eapm,
       avg_eapm_wins: opts.eapmWin,
       avg_eapm_losses: opts.eapmLoss,
+      avg_eapgm: { eco: Math.round(opts.eapm * 0.72), military: Math.round(opts.eapm * 0.28), total: opts.eapm },
+      avg_eapgm_peak: { total: Math.round(opts.eapm * 1.75) },
+      eapgm_estimated: true,
+      avg_idle_tc: opts.idleTc,
+      avg_idle_tc_wins: opts.idleTcWins,
+      avg_idle_tc_losses: opts.idleTcLosses,
+      avg_idle_tc_first15: opts.idleTcFirst15,
+      idle_tc: new Array(10).fill(opts.idleTc),
+      idle_tc_source: 'events',
+      cross_analysis: opts.breakpoint ? { breakpoints: { castle: opts.breakpoint } } : null,
       loss_profile: {
         by_opp_opening: [
           { opponent_opening: 'scout_rush', games: 4, wins: 1, losses: 3, wr: 25, avg_loss_duration: 870, loss_samples: 3 },
@@ -546,6 +643,10 @@ export function buildDemoStats() {
       eapm: 92,
       eapmWin: 96,
       eapmLoss: 85,
+      idleTc: 95,
+      idleTcWins: 70,
+      idleTcLosses: 165,
+      idleTcFirst15: 42,
       winDuration: 1580,    // 26:20
       lossDuration: 980,    // 16:20
       tc2: '17:45',
@@ -568,6 +669,11 @@ export function buildDemoStats() {
       eapm: 78,
       eapmWin: 84,
       eapmLoss: 71,
+      idleTc: 138,
+      idleTcWins: 92,
+      idleTcLosses: 210,
+      idleTcFirst15: 61,
+      breakpoint: { age: 'castle', threshold: 960, thresholdHms: '16:00', fastWR: 71, slowWR: 29, gap: 42, nFast: 5, nSlow: 5 },
       winDuration: 1300,    // 21:40
       lossDuration: 900,    // 15:00
       tc2: '18:10',

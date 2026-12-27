@@ -340,7 +340,18 @@
       "civSubRandom": "{pct}% of games · {wr}% WR ({g}g) · random {rpct}%",
       "apmTitle": "EFFECTIVE APM",
       "apmBody": "{apm}",
-      "apmSub": "wins {w} · losses {l}"
+      "apmSub": "wins {w} · losses {l}",
+      "apmBodySplit": "{apm} APM · {eco} eco · {mil} mil",
+      "apmPeak": "peak {peak}",
+      "apmEstimated": "split estimated",
+      "idleTitle": "IDLE TOWN CENTER",
+      "idleBody": "{idle} with no TC producing",
+      "idleSub": "wins {w} · losses {l}",
+      "idleSub15": "first 15 min {t15}",
+      "idleApprox": "approx.",
+      "breakTitle": "TIMING BREAKPOINT",
+      "breakBody": "{age} before {time} → {fast}% WR",
+      "breakSub": "slower: {slow}% WR ({nf}g vs {ns}g)"
     },
     "ov": {
       "title": "Overview",
@@ -798,7 +809,18 @@
       "civSubRandom": "{pct}% de partidas · WR {wr}% ({g}g) · random {rpct}%",
       "apmTitle": "APM EFECTIVA",
       "apmBody": "{apm}",
-      "apmSub": "victorias {w} · derrotas {l}"
+      "apmSub": "victorias {w} · derrotas {l}",
+      "apmBodySplit": "{apm} APM · {eco} eco · {mil} militar",
+      "apmPeak": "pico {peak}",
+      "apmEstimated": "reparto estimado",
+      "idleTitle": "TC INACTIVO",
+      "idleBody": "{idle} sin TC produciendo",
+      "idleSub": "victorias {w} · derrotas {l}",
+      "idleSub15": "primeros 15 min {t15}",
+      "idleApprox": "aprox.",
+      "breakTitle": "PUNTO DE QUIEBRE",
+      "breakBody": "{age} antes de {time} → {fast}% WR",
+      "breakSub": "más lento: {slow}% WR ({nf}g vs {ns}g)"
     },
     "ov": {
       "title": "Resumen",
