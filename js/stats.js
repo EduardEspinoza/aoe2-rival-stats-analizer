@@ -1,7 +1,7 @@
 import { fetchAnalysis } from './api.js';
 import { parseGameJson, extractEarlyFeatures, computePlayerBaselines, classifyOpening } from './analysis.js';
 import { buildCrossAnalysis } from './cross_analysis.js';
-import { parseTimestamp, formatHms, average, CIV_CANONICAL_NAMES, sleep, isKeyTech, getTechCategory } from './utils.js';
+import { parseTimestamp, formatHms, average, median, CIV_CANONICAL_NAMES, sleep, isKeyTech, getTechCategory } from './utils.js';
 
 const AGES = ['feudal', 'castle', 'imperial'];
 const AGE_TECH_FILTER = ['feudal age', 'castle age', 'imperial age'];
