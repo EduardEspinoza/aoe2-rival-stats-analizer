@@ -70,6 +70,8 @@ export function renderOverviewSection(stats) {
       ${renderArmyPanel(stats)}
       ${renderTempoPanel(stats)}
       ${renderEconomyPanel(stats)}
+      ${renderEapgmPanel(stats)}
+      ${renderIdleTcPanel(stats)}
     </div>
     ${renderSignature(stats)}
     ${renderHowToBeat(stats)}
@@ -230,6 +232,95 @@ function renderEconomyPanel(stats) {
   return panel(t('ov.economy'), rows.join(''));
 }
 
+// --- CaptureAge-style metrics: EAPGM split (eco / military / total) + peaks ---
+function renderEapgmPanel(stats) {
+  const e = stats.avg_eapgm || {};
+  if (e.eco == null && e.military == null && e.total == null) return '';
+  const peak = stats.avg_eapgm_peak || {};
+  const w = stats.avg_eapgm_wins || {};
+  const l = stats.avg_eapgm_losses || {};
+  const num = v => (v == null ? '—' : Math.round(v));
+
+  const defs = [
+    ['eco', t('ov.eapgmEco'), 'var(--accent-blue)'],
+    ['military', t('ov.eapgmMilitary'), '#f97316'],
+    ['total', t('ov.eapgmTotal'), 'var(--text-secondary)'],
+  ].filter(([cat]) => e[cat] != null);
+  const maxV = Math.max(...defs.map(([cat]) => e[cat]), 1);
+
+  const rows = defs.map(([cat, label, color]) => {
+    const hasWL = w[cat] != null && l[cat] != null;
+    return `<div class="ov-eapgm-row">
+      <span class="ov-bar-label">${escapeHtml(label)}</span>
+      <div class="ov-bar-track"><div class="ov-bar-fill" style="width:${Math.round(e[cat] / maxV * 100)}%;background:${color}"></div></div>
+      <span class="ov-eapgm-value">${num(e[cat])}</span>
+      <span class="ov-eapgm-wl">${hasWL ? `<em class="wr-good">${t('ov.shortWins')} ${num(w[cat])}</em> · <em class="wr-bad">${t('ov.shortLosses')} ${num(l[cat])}</em>` : ''}</span>
+    </div>`;
+  }).join('');
+
+  const peakParts = defs.filter(([cat]) => peak[cat] != null)
+    .map(([cat, label]) => `${escapeHtml(label)} ${Math.round(peak[cat])}`);
+  const peakRow = peakParts.length
+    ? `<div class="ov-kv"><span>${t('ov.eapgmPeak')}</span><b>${peakParts.join(' · ')}</b></div>`
+    : '';
+
+  const sampleN = (stats.eapgm_estimated_flags || []).length || 0;
+  const hint = stats.eapgm_estimated ? t('ov.eapgmEstHint') : t('ov.eapgmActionHint');
+  const note = `${escapeHtml(hint)}${sampleN ? ` · ${sampleN} ${t('dt.games')}` : ''}`;
+
+  return panel(t('ov.eapgmTitle'), `${rows}${peakRow}`, note);
+}
+
+// --- CaptureAge-style metric: Idle TC (time with no TC producing) ---
+function renderIdleTcPanel(stats) {
+  if (stats.avg_idle_tc == null) return '';
+  const tcs = stats.avg_tcs_count;
+  const perTc = tcs != null && tcs !== 1;
+  const sampleN = (stats.idle_tc || []).length || 0;
+
+  const w = stats.avg_idle_tc_wins;
+  const l = stats.avg_idle_tc_losses;
+  const wl = (w != null && l != null)
+    ? `<div class="ov-idletc-wl">
+        <span class="ov-flag ov-flag-good">${t('ov.shortWins')} ${formatHms(w)}</span>
+        <span class="ov-flag ov-flag-bad">${t('ov.shortLosses')} ${formatHms(l)}</span>
+      </div>`
+    : '';
+
+  const first15 = stats.avg_idle_tc_first15 != null
+    ? `<div class="ov-kv"><span>${t('ov.idleFirst15')}</span><b>${formatHms(stats.avg_idle_tc_first15)}</b></div>`
+    : '';
+
+  // Median idle TC per age window (more robust than per-window mean)
+  const med = stats.idle_tc_by_age_medians || {};
+  const ages = [['dark', 'summary.ageDark'], ['feudal', 'summary.ageFeudal'], ['castle', 'summary.ageCastle'], ['imperial', 'summary.ageImperial']]
+    .filter(([k]) => med[k] != null);
+  let ageBlock = '';
+  if (ages.length) {
+    const maxAge = Math.max(...ages.map(([k]) => med[k]), 1);
+    const ageRows = ages.map(([k, key]) => `<div class="ov-age-row">
+        <span class="ov-age-name">${t(key)}</span>
+        <div class="ov-age-track2"><div class="ov-age-fill2" style="width:${Math.round(med[k] / maxAge * 100)}%"></div></div>
+        <span class="ov-age-val">${formatHms(med[k])}</span>
+      </div>`).join('');
+    ageBlock = `<div class="ov-units-title">${t('ov.idleAgeTitle')}</div>${ageRows}`;
+  }
+
+  const src = stats.idle_tc_source;
+  const srcHint = (src === 'events' || src === 'mixed') ? t('ov.idleEventsHint') : t('ov.idleActionsHint');
+  const noteBits = [srcHint];
+  if (tcs != null) noteBits.push(`${t('summary.tcsPerGame')}: ${Number.isInteger(tcs) ? tcs : tcs.toFixed(1)}`);
+  if (sampleN) noteBits.push(`${sampleN} ${t('dt.games')}`);
+
+  const body = `<div class="ov-idletc-top">
+      <div class="ov-idletc-big">${formatHms(stats.avg_idle_tc)}${perTc ? ` <em>${t('summary.perTc')}</em>` : ''}</div>
+      ${wl}
+    </div>
+    ${first15}
+    ${ageBlock}`;
+  return panel(t('ov.idleTitle'), body, escapeHtml(noteBits.join(' · ')));
+}
+
 function renderSignature(stats) {
   const rows = [];
   const add = (label, w, l, fmt) => {
@@ -247,6 +338,13 @@ function renderSignature(stats) {
     add(t('ov.castleMil'), cc.wins.military, cc.losses.military, v => Math.round(v));
   }
   add(t('ov.eapmWL'), stats.avg_eapm_wins, stats.avg_eapm_losses, v => Math.round(v));
+  const ew = stats.avg_eapgm_wins || {}, el = stats.avg_eapgm_losses || {};
+  const estTag = stats.eapgm_estimated ? ` (${t('summary.estimated')})` : '';
+  add(t('ov.eapmEcoRow') + estTag, ew.eco, el.eco, v => Math.round(v));
+  add(t('ov.eapmMilRow') + estTag, ew.military, el.military, v => Math.round(v));
+  if (stats.avg_idle_tc_wins != null && stats.avg_idle_tc_losses != null) {
+    add(t('ov.idleTcRow'), stats.avg_idle_tc_wins, stats.avg_idle_tc_losses, formatHms);
+  }
   const ep = stats.early_pressure?.before10;
   if (ep) add(t('ov.earlyPressure'), ep.wins, ep.losses, v => v.toFixed(2));
   const atw = stats.age_time_win_avg || {}, atl = stats.age_time_loss_avg || {};
@@ -254,6 +352,11 @@ function renderSignature(stats) {
   if (atw.castle != null && atl.castle != null) add(t('ov.castleTime'), atw.castle, atl.castle, formatHms);
 
   if (rows.length < 2) return '';
+  const games = stats.analyzed || 0;
+  const wins = stats.total_wins || 0;
+  const sampleNote = games
+    ? `<div class="dt-note">${escapeHtml(t('ov.signatureSample', { w: wins, l: games - wins }))}</div>`
+    : '';
   return `
     <div class="ov-block">
       <div class="ov-title">${t('ov.signature')}</div>
@@ -261,6 +364,7 @@ function renderSignature(stats) {
         <thead><tr><th>${t('ov.metric')}</th><th>${t('ov.wins')}</th><th>${t('ov.losses')}</th></tr></thead>
         <tbody>${rows.join('')}</tbody>
       </table>
+      ${sampleNote}
     </div>`;
 }
 
@@ -495,6 +599,7 @@ export function renderTabCurves(stats) {
     ${block(t('dt.apmCurve'), renderLineChart([
       { name: W, color: C.win, values: stats.apm_curve_wins || [] },
       { name: L, color: C.loss, values: stats.apm_curve_losses || [] },
+      { name: O, color: C.opp, values: stats.opp_apm_curve || [], dash: true },
     ], t('dt.apmCurve')))}
     ${block(t('dt.resCurve'), renderLineChart([
       { name: W, color: C.win, values: stats.resources_curve_wins || [] },

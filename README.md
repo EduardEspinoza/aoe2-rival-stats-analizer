@@ -14,7 +14,9 @@ Abre `index.html?player_id=PROFILE_ID` y elige entre dos vistas (se recuerda en 
 - **Overview (resumen de scouting en ~10 s)**:
   - Tira superior: winrate, apertura principal y estabilidad, composición del ejército, tiempos de edad, EAPM (victorias vs derrotas) y % de civ aleatoria.
   - Paneles de patrones: aperturas con WR y muestra, ejército (categorías + unidades más producidas), ritmo (tus tiempos vs los del rival + breakpoints donde ganar cambia) y economía (2º/3º TC, Carretilla, Carro de mano).
-  - **Firma victorias–derrotas**: qué cambia entre ganar y perder (duración, aldeanos/militares al llegar a Castle, EAPM, presión temprana, tiempos de edad).
+  - **APM por tipo (EAPGM, estilo CaptureAge)**: eco vs militar vs total, pico por minuto y comparación victorias/derrotas (marcado como *estimado* cuando reparte tu APM real por proporción de comandos).
+  - **TC inactivo (Idle TC, estilo CaptureAge)**: tiempo sin ningún TC produciendo (total y primeros 15 min), mediana por edad (Oscura/Feudal/Castillo/Imperial) y comparación victorias vs derrotas.
+  - **Firma victorias–derrotas**: qué cambia entre ganar y perder (duración, aldeanos/militares al llegar a Castle, EAPM, APM eco/militar, TC inactivo, presión temprana, tiempos de edad) con la muestra de partidas.
   - **Cómo atacarlo**: debilidades accionables solo si tienen muestra suficiente (apertura rival, unidad débil, timing lento, civ).
 - **Análisis técnico** (pestañas): aperturas (incluye matrices apertura × mapa y apertura × apertura del rival), unidades (incluye unidades por edad), economía (incluye build order: primeros edificios y tecnologías en victorias/derrotas/rival), techs, **Curvas** (EAPM, recursos y objetos minuto a minuto: victorias vs derrotas vs rival), **Patrones** (breakpoints, tramos de tiempo a Feudal, orden de avance vs rival, consistencia de tiempos, factores determinantes con tamaño de efecto) y resultados por apertura del rival / dependencia de civ, matchups e historial.
 

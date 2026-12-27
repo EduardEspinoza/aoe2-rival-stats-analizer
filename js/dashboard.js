@@ -1287,6 +1287,7 @@ function renderTabEconomy(stats) {
       <div class="eco-card-title">${t('summary.idleTc')}${stats.avg_tcs_count === 1 ? '' : ` (${t('summary.perTc')})`}${poolTag}</div>
       <div class="eco-card-value">${formatHms(stats.avg_idle_tc)}</div>
       <div class="eco-card-sub">${stats.avg_idle_tc_wins != null && stats.avg_idle_tc_losses != null ? `${t('summary.wins')}: ${formatHms(stats.avg_idle_tc_wins)} · ${t('summary.losses')}: ${formatHms(stats.avg_idle_tc_losses)} · ` : ''}${tcsInfo}</div>`;
+    if (stats.avg_idle_tc_first15 != null) html += `<div class="eco-card-sub">${t('ov.idleFirst15')}: ${formatHms(stats.avg_idle_tc_first15)}</div>`;
     // Desglose por edad (mediana más robusta que el promedio por ventana)
     if (stats.idle_tc_by_age_medians) {
       const ageKeys = [['dark', 'summary.ageDark'], ['feudal', 'summary.ageFeudal'], ['castle', 'summary.ageCastle'], ['imperial', 'summary.ageImperial']];

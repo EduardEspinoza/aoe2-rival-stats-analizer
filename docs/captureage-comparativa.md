@@ -89,8 +89,10 @@ timestamp) — este último **no lo usábamos**.
    comandos, no solo unidades producidas).
 4. **`js/stats.js`**: agrega `avg_eapgm.{eco,military,total}`,
    `avg_eapgm_peak.*` y desglose wins/losses por categoría.
-5. **`js/dashboard.js`**: tarjetas EAPGM (eco/militar/total con peak y V/D) en
-   la pestaña economía, y comparación "tú vs rival" en la pestaña militar.
+5. **`js/dashboard.js` / `js/dashboard_views.js`**: tarjetas EAPGM (eco/militar/total
+   con peak y V/D) en la pestaña economía, comparación "tú vs rival" en la pestaña
+   militar, y paneles **APM por tipo (EAPGM)** + **TC inactivo** en la cara Overview
+   (más la curva EAPM del rival en Curvas y filas propias en la firma victorias–derrotas).
 6. **`data/i18n.json`**: claves `summary.peak`, `summary.eapgmEco/Military/Total`.
 
 ## 5. Idle TC (implementado)
